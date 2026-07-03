@@ -1,0 +1,10 @@
+# quant-edge -- reproducible environment
+# Python 3.14 (no-admin): C:\Users\hadan\AppData\Local\Programs\Python\Python314\python.exe
+# Versions pinned to the working local env. Install:
+#   py -3.14 -m pip install -r requirements.txt
+numpy==2.3.5
+pandas==2.3.3
+matplotlib==3.10.8
+statsmodels==0.14.6
+yfinance==1.5.1
+pytest==9.1.1
