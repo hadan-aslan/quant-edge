@@ -1,0 +1,17 @@
+# Runtime pipeline artifacts (regenerable via `py -3.14 run_backtest.py`).
+# Curated showcase outputs are committed explicitly under examples/, not output/.
+/output/
+/data/*.csv
+/data/*.parquet
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+.venv/
+venv/
+
+# OS/editor cruft
+.DS_Store
+Thumbs.db
