@@ -3,8 +3,8 @@
 over the 9 original SPDR sector ETFs, and write a report + equity-curve plot.
 
 Usage:
-    py -3.14 run_backtest.py
-    py -3.14 run_backtest.py --start 2000-01-01 --cost-bps 15 --n-long 3
+    python run_backtest.py
+    python run_backtest.py --start 2000-01-01 --cost-bps 15 --n-long 3
 
 Parameters are fixed from academic convention by default (see README /
 LIMITATIONS) -- CLI flags exist for transparency and sensitivity-checking,

@@ -1,6 +1,6 @@
 """Data loading: sector ETF prices (yfinance) and Fama-French factors (Ken French Data Library).
 
-Design choices (documented, not hidden):
+Design choices:
 
 * Universe = the 9 **original** SPDR sector ETFs (XLB, XLE, XLF, XLI, XLK, XLP, XLU,
   XLV, XLY), all inception 1998-12-22. We deliberately exclude XLRE (Real Estate,
@@ -9,15 +9,15 @@ Design choices (documented, not hidden):
   ranking either (a) shortens the whole backtest to the youngest ticker's history, or
   (b) silently changes the size of the ranked universe partway through the sample --
   both are a subtle form of look-ahead / data-snooping risk. Nine tickers with 25+
-  years of common history is the more honest choice for a *default* backtest.
+  years of common history avoids both.
 * Prices are yfinance's auto-adjusted Close (dividends + splits baked in), resampled
   to month-end. This is a simplification: continuously-reinvested-dividend accuracy
   is a bit better than month-end-adjusted-close accuracy, but the difference is
   second-order for a monthly-rebalanced strategy. Documented in LIMITATIONS.
 * Fama-French data is fetched live from Ken French's public Data Library (free,
   no key required). If the download fails (no internet, site down, blocked), we
-  raise a clear, typed exception -- the caller (report.py) must surface this
-  honestly rather than fabricate factor data.
+  raise a typed exception and the caller (report.py) prints an explicit
+  "attribution skipped" note in the output.
 """
 
 from __future__ import annotations
@@ -61,9 +61,9 @@ _UA_HEADERS = {"User-Agent": "Mozilla/5.0 (quant-edge research script)"}
 class DataFetchError(RuntimeError):
     """Raised when a live data source (yfinance, Ken French library) can't be reached.
 
-    Deliberately not swallowed silently: the whole point of this project is
-    honesty about what actually ran. Callers should report this to the user,
-    not substitute made-up numbers.
+    Never swallowed silently. Callers surface it to the user (the report gets
+    an explicit "attribution skipped" note) instead of substituting made-up
+    numbers.
     """
 
 

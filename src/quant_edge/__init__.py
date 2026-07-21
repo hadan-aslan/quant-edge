@@ -1,9 +1,10 @@
-"""quant_edge — a rigorous, honest cross-sectional momentum backtest framework.
+"""quant_edge: cross-sectional momentum backtest with the guardrails most
+hobby backtests skip.
 
-The point of this package is not to prove a great return. It is to show
-methodological discipline: no look-ahead, transaction costs, an explicit
-in-sample/out-of-sample split, factor attribution, and a prominent, honest
-LIMITATIONS section on every generated report.
+No look-ahead (proven by truncation-invariance tests), drift-aware
+transaction costs, an explicit in-sample/out-of-sample split, Fama-French
+attribution with Newey-West errors, and a LIMITATIONS section on every
+generated report.
 """
 
 __version__ = "0.1.0"

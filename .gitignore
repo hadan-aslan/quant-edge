@@ -1,4 +1,4 @@
-# Runtime pipeline artifacts (regenerable via `py -3.14 run_backtest.py`).
+# Runtime pipeline artifacts (regenerable via `python run_backtest.py`).
 # Curated showcase outputs are committed explicitly under examples/, not output/.
 /output/
 /data/*.csv
