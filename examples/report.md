@@ -60,14 +60,14 @@ Standard errors are Newey-West (HAC) with 3 lags to account for potential autoco
 
 ## Limitations (read this before the numbers above)
 
-This section is the actual point of the project, not boilerplate.
+Each item below names a concrete way this backtest could mislead.
 
 1. **Survivorship bias.** The universe is today's 9 original SPDR sector ETFs,
    fetched live via yfinance. This is *not* a point-in-time universe: sector
    composition, index methodology, and even which ETFs exist have all been
    quietly curated by survival to today. A backtest on "the sectors that are
    still around" is structurally biased optimistic versus a true
-   point-in-time universe. We chose sector ETFs specifically because this
+   point-in-time universe. I chose sector ETFs specifically because this
    effect is much smaller than for individual stocks (no delisting, no
    bankruptcy dropout) -- but it is not zero (e.g. sector definitions have
    been revised over time by S&P/MSCI GICS changes).
@@ -102,7 +102,7 @@ This section is the actual point of the project, not boilerplate.
 6. **Transaction cost assumption.** The flat bps-per-turnover cost is a
    simplification, not a broker quote. It is configurable (see README) so the
    sensitivity of net returns to this assumption can be inspected directly --
-   we deliberately do not present a single number as "the" cost.
+   I deliberately do not present a single number as "the" cost.
 7. **Benchmarks are gross of costs; the strategy is net.** The equal-weight
    and SPY buy-and-hold benchmarks have zero rebalancing/trading costs applied
    (buy-and-hold needs essentially none; equal-weight rebalancing costs are
