@@ -1,52 +1,23 @@
 # quant-edge
 
-A cross-sectional sector-momentum backtest, built to demonstrate **methodological
-rigor and honesty about backtesting pitfalls**, not to sell a great return. The
-strategy here does **not** beat its simplest benchmark net of costs over the
-full 27-year sample -- that result is reported as-is, not hidden or reframed.
+Backtest of classic 12-1 cross-sectional momentum on the 9 original SPDR
+sector ETFs (1999-2026). Headline finding: **no robust alpha after costs**.
+Net of 10 bps per trade, momentum ranking fails to beat a naive equal-weight
+portfolio of the same nine sectors (Sharpe 0.53 vs. 0.56), and Fama-French
+alpha is statistically zero (t-stat -0.15). I publish that null result as-is.
+The deliverable here is a backtest methodology that survives scrutiny, which
+I think is worth more than a tuned Sharpe ratio.
 
-```
-py -3.14 run_backtest.py
-```
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Python 3.14](https://img.shields.io/badge/python-3.14-blue.svg)](requirements.txt)
 
-Read the real output first: **[examples/report.md](examples/report.md)** -- a
-genuine run over 1999-01 to today, not a cherry-picked window.
+## Results
 
-![Equity curve: momentum strategy vs. benchmarks, log scale](examples/equity_curve.png)
-
-## Why this exists
-
-This is the second of two portfolio projects bridging **Data Science × Finance**
-(ESADE MSc in Finance). The interesting engineering problem in a retail-facing
-backtest is almost never "can I compute a Sharpe ratio" -- it's **can this
-result survive someone trying to break it**. Most amateur backtests fail
-quietly on one of: look-ahead bias, ignored transaction costs, parameters
-secretly tuned on the test data, survivorship bias in the universe, or
-benchmarks chosen to make the strategy look better than it is. This project
-tries to make each of those failure modes checkable rather than assumed away:
-
-- **No look-ahead, tested mechanically, not just asserted.** `tests/test_no_lookahead.py`
-  runs the full pipeline on a truncated prefix of the data and asserts every
-  historical output is bit-identical to the same computation on the full,
-  longer series. If any function secretly used `.shift(-1)` or otherwise
-  peeked forward, that test fails.
-- **Transaction costs are modeled, not ignored**, with turnover computed from
-  actual weight drift between rebalances (not just a naive diff of target
-  weights) -- see `backtest.py`.
-- **Parameters are fixed from academic convention** (Jegadeesh & Titman 1993
-  12-1 momentum), not tuned on this sample. An in-sample/out-of-sample split
-  is reported for stability, not used to pick parameters.
-- **Factor attribution against real Fama-French data**, fetched live from Ken
-  French's public Data Library, with Newey-West (HAC) standard errors so
-  autocorrelated monthly returns don't overstate alpha significance.
-- **A LIMITATIONS section is the actual point of the deliverable** -- see
-  below and the bottom of every generated report.
-
-## The result, honestly
-
-From the committed run in `examples/report.md` (1999-01 through today, 9
-original SPDR sector ETFs, long top-3 by 12-1 momentum, 10bps transaction
-cost, monthly rebalancing):
+From the committed run in [examples/report.md](examples/report.md): 9 sector
+ETFs, long the top 3 by 12-1 momentum, monthly rebalancing, 10 bps one-way
+transaction cost. Prices are pulled from 1999-01; after the momentum
+formation period the strategy is invested from 2000-03 through 2026-07
+(317 months).
 
 | | CAGR | Ann. Vol | Sharpe | Max Drawdown |
 |---|---|---|---|---|
@@ -55,81 +26,120 @@ cost, monthly rebalancing):
 | Equal-weight universe (benchmark) | 9.40% | 14.64% | 0.56 | -49.12% |
 | SPY buy & hold (benchmark) | 8.51% | 15.17% | 0.50 | -50.78% |
 
-The strategy beats SPY buy-and-hold, but **does not beat the naive
-equal-weight sector benchmark net of costs** -- momentum ranking adds no
-measurable value over just holding all 9 sectors equally on this sample. Its
-main advantage over both benchmarks is a smaller drawdown, not higher return.
-Fama-French attribution: monthly alpha of -0.02% (annualized -0.20%,
-t-stat -0.15) -- statistically indistinguishable from zero. This is reported
-as the actual finding, not softened. See [LIMITATIONS](#limitations-the-actual-point)
-for why a 9-asset, 27-year sample is exactly the kind of result that should
-be read with real skepticism either way (too good *or* too disappointing).
+![Equity curve: momentum strategy vs. benchmarks, log scale](examples/equity_curve.png)
+
+Momentum beats SPY buy-and-hold here, but that is a low bar: equal-weighting
+the nine sectors beats SPY too. Against the benchmark that actually matters,
+the ranking adds nothing measurable. The equal-weight portfolio ends with a
+higher CAGR and a higher Sharpe. What the strategy does deliver is a smaller
+maximum drawdown (-43.10% vs. -49.12% and -50.78%). Factor attribution over
+315 months tells the same story: monthly alpha of -0.02% (annualized -0.20%,
+t-stat -0.15), with the returns almost fully explained by market beta (0.930)
+plus a momentum-factor loading of 0.215 (R² = 0.799).
+
+Two things in the output I found genuinely interesting:
+
+- The in-sample/out-of-sample split (at 2013-01-01) looks dramatic at first
+  glance: net Sharpe 0.20 before, 0.94 after. But every series improves in
+  the second window (SPY goes from 0.08 to 0.95), so this is a regime effect,
+  not evidence the strategy "got better".
+- Costs bite even with only 9 assets and monthly rebalancing. Annualized
+  one-way turnover of 278.27% turns a 9.32% gross CAGR into 9.02% net, a
+  drag of 0.30 pp per year against a 0.38 pp gap to the equal-weight
+  benchmark. Even gross of costs, the strategy would still trail it.
+
+## Why I built it
+
+This is one of my portfolio projects for the ESADE MSc in Finance (I work at
+the intersection of data science and finance). The engineering question that
+interested me was never "can I compute a Sharpe ratio". It was: which of the
+classic backtest failure modes can I make mechanically checkable? Most hobby
+backtests die quietly on one of look-ahead bias, ignored transaction costs,
+parameters tuned on the test data, survivorship bias, or a flattering
+benchmark. Each of those gets an explicit answer in this repo:
+
+- Look-ahead: `tests/test_no_lookahead.py` reruns the whole pipeline on a
+  truncated prefix of the data and requires every historical output to be
+  bit-identical to the full-sample run. Any hidden `.shift(-1)` would trip it.
+- Costs: turnover is computed from actual weight drift between rebalances
+  (a naive diff of target weights understates it a little every month), then
+  charged at a configurable bps rate.
+- Tuning: parameters follow the Jegadeesh & Titman (1993) 12-1 convention
+  and were never tuned on this data. The IS/OOS split only checks stability.
+- Attribution: real Ken French factor data, OLS with Newey-West (HAC, 3-lag)
+  standard errors so autocorrelated monthly returns don't inflate the alpha
+  t-stat.
+- Survivorship: can't be fully fixed with free data, so it is documented
+  prominently instead (see [Limitations](#limitations)).
 
 ## Method
 
-**Universe:** the 9 original SPDR sector ETFs (XLB, XLE, XLF, XLI, XLK, XLP,
-XLU, XLV, XLY; inception 1998-12-22). XLRE (2015) and XLC (2018) are
-deliberately excluded -- mixing tickers with very different start dates inside
-one cross-sectional ranking either shortens the whole backtest to the
-youngest ticker or silently changes the ranked universe's size partway
-through the sample. Nine tickers with 25+ years of common history is the more
-honest default.
+#### Universe
 
-**Signal:** classic "12-1" momentum -- at month m, rank assets by their
-compounded return over months [m-12, m-1] (the most recent month, m, is
-excluded from the ranking window to avoid short-term reversal contamination).
-Long the top 3 of 9, equal-weighted; long-short is supported via `--n-short`.
+The 9 original SPDR sector ETFs (XLB, XLE, XLF, XLI, XLK, XLP, XLU, XLV,
+XLY), all launched 1998-12-22. I excluded XLRE (2015) and XLC (2018) on
+purpose: mixing inception dates inside one cross-sectional ranking either
+shortens the whole backtest to the youngest ticker or silently changes the
+size of the ranked universe mid-sample. Nine tickers with 25+ years of
+common history avoids both problems.
 
-**No-look-ahead alignment:** the signal at month m never uses month m's own
-return. The backtest engine then shifts target weights forward by one more
-month before applying them to realized returns -- a full extra month of
-buffer beyond the minimum required. See `signals.py` and `backtest.py`
-docstrings for the exact mechanics, and `tests/test_no_lookahead.py` for the
-truncation-invariance proof.
+#### Signal and timing
 
-**Transaction costs:** a flat bps-per-unit-of-turnover charge (default 10bps
-one-way). Turnover is computed properly: prior weights are drifted forward by
-that period's realized per-asset returns before comparing to the new target
-weights, so cost isn't understated by ignoring price drift between rebalances.
+Classic 12-1 momentum: at month m, assets are ranked by their compounded
+return over months [m-12, m-1]. Month m itself is excluded from the window
+to avoid short-term reversal contamination. The portfolio is long the top 3
+of 9, equal-weighted; a long-short variant exists via `--n-short`. The
+backtest engine then shifts target weights forward one more month before
+applying them to realized returns -- a full extra month of buffer beyond the
+minimum needed to avoid look-ahead. Exact mechanics are in the `signals.py`
+and `backtest.py` docstrings; the proof is `tests/test_no_lookahead.py`.
 
-**Benchmarks:** an equal-weight, monthly-rebalanced portfolio of the same 9
-sectors (isolates "does ranking beat naive diversification"), and SPY
-buy-and-hold (the standard passive baseline). Both are reported gross of
-costs -- a disclosed asymmetry, see LIMITATIONS.
+#### Data
 
-**Factor attribution:** portfolio excess returns (over the risk-free rate)
-regressed on Fama-French Mkt-RF/SMB/HML/Mom via OLS with Newey-West (HAC,
-3-lag) standard errors. Factor data is fetched live from Ken French's public
-Data Library; if that download fails, the report says so explicitly and
-skips attribution -- no factor data is ever fabricated to fill the gap.
+yfinance auto-adjusted daily closes, resampled to month-end (versions pinned
+in `requirements.txt`). Fama-French factors come live from Ken French's
+public Data Library; if that download fails, the report says so explicitly
+and skips attribution rather than filling the gap with made-up numbers.
+
+#### Transaction costs
+
+A flat charge per unit of one-way turnover (default 10 bps, configurable).
+Prior weights are drifted forward by each period's realized returns before
+comparison with the new targets, so cost is not understated by ignoring
+price drift between rebalances.
+
+#### Benchmarks
+
+An equal-weight, monthly-rebalanced portfolio of the same 9 sectors (does
+ranking beat naive diversification?) and SPY buy-and-hold. Both are gross of
+costs while the strategy is net -- a disclosed asymmetry, discussed in the
+limitations.
 
 ## Quick start
 
 ```bash
-py -3.14 -m pip install -r requirements.txt
-py -3.14 run_backtest.py                                  # full default run
-py -3.14 run_backtest.py --start 2010-01-01 --cost-bps 20 # sensitivity check
+pip install -r requirements.txt
+python run_backtest.py                                    # full default run
+python run_backtest.py --start 2010-01-01 --cost-bps 20   # sensitivity check
 ```
 
-Output: `examples/report.md` (metrics tables + factor attribution + limitations)
-and `examples/equity_curve.png` (log-scale growth-of-$1 chart, strategy vs.
-both benchmarks).
+Developed on Python 3.14 (Windows launcher: `py -3.14`). Each run writes
+`examples/report.md` and `examples/equity_curve.png`.
 
-## Testing
+## Tests
 
 ```bash
-py -3.14 -m pytest -q                                              # offline, deterministic, <2s
-QUANT_EDGE_LIVE_TESTS=1 py -3.14 -m pytest tests/test_live_smoke.py -v  # real yfinance + Ken French calls
+python -m pytest -q                                                  # offline, deterministic
+QUANT_EDGE_LIVE_TESTS=1 python -m pytest tests/test_live_smoke.py -v # real network calls
 ```
 
-The offline suite covers: the backtest engine against synthetic prices with a
-hand-computed known result (`test_backtest.py`), all metric formulas against
-hand-computed values (`test_metrics.py`), truncation-invariance no-look-ahead
-tests (`test_no_lookahead.py`), transaction-cost monotonicity
-(`test_backtest.py::test_costs_effect_monotonic_in_bps`), signal/weight
-construction (`test_signals.py`), Fama-French OLS attribution recovering
-known alpha/betas on synthetic noiseless data (`test_attribution.py`), and
-the Ken French CSV parser against a hand-built fixture (`test_data.py`).
+31 offline tests cover: the engine against synthetic prices with
+hand-computed expected values, every metric formula against hand-computed
+numbers, truncation-invariance (no look-ahead), cost monotonicity in bps,
+signal and weight construction, attribution recovering known alpha/betas
+from noiseless synthetic data, and the Ken French CSV parser against a
+hand-built fixture. The two live smoke tests hit real yfinance and Ken
+French endpoints and are opt-in.
 
 ## Project structure
 
@@ -143,28 +153,26 @@ src/quant_edge/
   attribution.py               Fama-French OLS regression with Newey-West errors
   report.py                    metrics tables, equity-curve plot, markdown report assembly
 tests/                         offline deterministic tests + 2 opt-in live smoke tests
-examples/                      committed showcase run (report.md + equity_curve.png)
+examples/                      committed example run (report.md + equity_curve.png)
+NOTES.md                       build decisions and their rationale
 ```
 
-## Limitations (the actual point)
+## Limitations
 
-The full, prominent version of this section is generated into every report
-(`examples/report.md`) and kept in sync with the code -- read it there. Short
-version: yfinance's current sector-ETF universe is not a point-in-time
-universe (survivorship bias, smaller than for individual stocks but not
-zero); no slippage/market-impact modeling exists beyond the flat bps cost;
-nine assets is a small cross-section, so any alpha's statistical significance
-should be read skeptically regardless of the t-stat; benchmarks are gross of
-costs while the strategy is net (disclosed, not hidden); and parameters are
-fixed from academic convention rather than tuned on this data, which is a
-form of rigor but does not by itself guarantee the strategy generalizes to
-live trading.
+The full version is generated into every report ([examples/report.md](examples/report.md))
+and kept in sync with the code -- read it there. Short version: yfinance's
+current sector-ETF universe is not point-in-time, so some survivorship bias
+remains (smaller than for individual stocks, but nonzero); there is no
+slippage or market-impact modeling beyond the flat bps cost; nine assets is
+a small cross-section, so any alpha t-stat deserves skepticism; benchmarks
+are gross of costs while the strategy is net (disclosed above); and fixing
+parameters from academic convention avoids data-snooping on this sample but
+does not by itself mean the strategy would generalize to live trading.
 
 ## License
 
 MIT -- see [LICENSE](LICENSE). Copyright (c) 2026 Hadan Aslan.
 
 ---
-Built by Hadan Aslan as part of an ESADE MSc in Finance portfolio bridging
-Data Science and Finance. For research and demonstration purposes only --
-not investment advice.
+Built by Hadan Aslan as part of an ESADE MSc in Finance portfolio. For
+research and demonstration purposes only -- not investment advice.
