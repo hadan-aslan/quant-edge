@@ -1,10 +1,8 @@
 # quant-edge -- build notes
 
 Second portfolio flagship (DS x Finance), companion to `edgar-insight-agent`.
-Scaffold/brief lived in the vault at
-`areas/studium/esade-master/finance-career/projects/02-quant-edge-ds-finance/`
-(brief.md picked Variant B: factor backtest). This repo is the actual
-implementation; the vault folder was left untouched.
+The project brief (which picked Variant B: factor backtest) lives in a private
+planning workspace; this repo is the actual implementation.
 
 ## Status: complete
 

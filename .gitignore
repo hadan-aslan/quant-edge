@@ -12,6 +12,9 @@ __pycache__/
 .venv/
 venv/
 
+# Local pre-publish audit notes (not part of the public repo)
+/PUBLISH-READINESS.md
+
 # OS/editor cruft
 .DS_Store
 Thumbs.db

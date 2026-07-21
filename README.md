@@ -9,9 +9,10 @@ full 27-year sample -- that result is reported as-is, not hidden or reframed.
 py -3.14 run_backtest.py
 ```
 
-Read the real output first: **[examples/report.md](examples/report.md)** +
-**[examples/equity_curve.png](examples/equity_curve.png)** -- a genuine run over
-1999-01 to today, not a cherry-picked window.
+Read the real output first: **[examples/report.md](examples/report.md)** -- a
+genuine run over 1999-01 to today, not a cherry-picked window.
+
+![Equity curve: momentum strategy vs. benchmarks, log scale](examples/equity_curve.png)
 
 ## Why this exists
 
@@ -159,6 +160,11 @@ fixed from academic convention rather than tuned on this data, which is a
 form of rigor but does not by itself guarantee the strategy generalizes to
 live trading.
 
+## License
+
+MIT -- see [LICENSE](LICENSE). Copyright (c) 2026 Hadan Aslan.
+
 ---
-Private project (Hadan Aslan). Built as part of an ESADE MSc in Finance
-portfolio bridging Data Science and Finance. Not investment advice.
+Built by Hadan Aslan as part of an ESADE MSc in Finance portfolio bridging
+Data Science and Finance. For research and demonstration purposes only --
+not investment advice.
