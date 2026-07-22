@@ -50,9 +50,8 @@ Two things in the output I found genuinely interesting:
 
 ## Why I built it
 
-This is one of my portfolio projects for the ESADE MSc in Finance (I work at
-the intersection of data science and finance). The engineering question that
-interested me was never "can I compute a Sharpe ratio". It was: which of the
+This is one of my portfolio projects for the ESADE MSc in Finance. The question
+that interested me was never "can I compute a Sharpe ratio". It was: which of the
 classic backtest failure modes can I make mechanically checkable? Most hobby
 backtests die quietly on one of look-ahead bias, ignored transaction costs,
 parameters tuned on the test data, survivorship bias, or a flattering
