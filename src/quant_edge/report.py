@@ -16,7 +16,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 
 from . import metrics as qm
-from .attribution import AttributionResult
+from .attribution import AttributionResult, SpanningResult
 
 _METRIC_ORDER = [
     ("CAGR", "{:.2%}"),
@@ -104,6 +104,63 @@ def attribution_table_markdown(result: AttributionResult | None, error: str | No
     return "\n".join(lines)
 
 
+def spanning_table_markdown(result: SpanningResult | None, error: str | None) -> str:
+    """Report the spanning regression, with the verdict derived from the p-value.
+
+    The verdict sentence is generated from the estimate rather than written
+    by hand, so the text in the report cannot drift away from the number
+    above it when the sample changes.
+    """
+    if result is None:
+        reason = error or "not computed"
+        return (
+            "The spanning test was **skipped**: " + reason + ". "
+            "No substitute number was invented in its place -- see LIMITATIONS."
+        )
+
+    significant = result.alpha_pvalue < 0.05
+    verdict = (
+        "Alpha is significantly different from zero at the 5% level: the "
+        "benchmark does **not** span the strategy on this sample."
+        if significant
+        else "Alpha is not distinguishable from zero at the 5% level: on this "
+        "sample the benchmark spans the strategy, and the ranking adds "
+        "nothing the benchmark could not have produced by scaling its own "
+        "exposure."
+    )
+
+    return "\n".join(
+        [
+            "Regression of the strategy's monthly excess return on the "
+            f"{result.benchmark_name}'s:",
+            "",
+            "    (r_strategy - rf) = alpha + beta * (r_benchmark - rf) + e",
+            "",
+            f"n = {result.n_obs} months, R² = {result.r_squared:.3f}",
+            "",
+            "| | Estimate | t-stat | p-value |",
+            "|---|---|---|---|",
+            f"| Alpha (monthly) | {result.alpha_monthly:.4%} | "
+            f"{result.alpha_tstat:.2f} | {result.alpha_pvalue:.3f} |",
+            f"| Alpha (annualized) | {result.alpha_annualized:.2%} | -- | -- |",
+            f"| Beta ({result.benchmark_name}) | {result.beta:.3f} | "
+            f"{result.beta_tstat:.2f} | -- |",
+            "",
+            verdict,
+            "",
+            "Why this and not a Sharpe comparison: two Sharpe ratios printed "
+            "next to each other carry no standard error, so they cannot "
+            "separate \"the ranking adds nothing\" from \"this sample is too "
+            "small to see what it adds\". The intercept above is the part of "
+            "the strategy's return the benchmark cannot reproduce by scaling "
+            "itself up or down, and it comes with an error bar.",
+            "",
+            f"Standard errors are Newey-West (HAC) with {result.hac_lags} lags, "
+            "the same convention as the factor attribution above.",
+        ]
+    )
+
+
 LIMITATIONS_MARKDOWN = """\
 ## Limitations (read this before the numbers above)
 
@@ -177,6 +234,8 @@ def build_report(
     attribution: AttributionResult | None,
     attribution_error: str | None,
     equity_curve_relpath: str,
+    spanning: SpanningResult | None = None,
+    spanning_error: str | None = None,
 ) -> str:
     parts = [f"# {title}", ""]
 
@@ -216,6 +275,11 @@ def build_report(
     parts.append(attribution_heading(attribution))
     parts.append("")
     parts.append(attribution_table_markdown(attribution, attribution_error))
+    parts.append("")
+
+    parts.append("## Spanning test vs. the equal-weight benchmark")
+    parts.append("")
+    parts.append(spanning_table_markdown(spanning, spanning_error))
     parts.append("")
 
     parts.append(LIMITATIONS_MARKDOWN)

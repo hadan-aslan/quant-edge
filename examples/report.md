@@ -59,6 +59,26 @@ n = 316 months, R² = 0.799
 
 Standard errors are Newey-West (HAC) with 3 lags to account for potential autocorrelation in monthly strategy returns.
 
+## Spanning test vs. the equal-weight benchmark
+
+Regression of the strategy's monthly excess return on the equal-weight universe's:
+
+    (r_strategy - rf) = alpha + beta * (r_benchmark - rf) + e
+
+n = 316 months, R² = 0.787
+
+| | Estimate | t-stat | p-value |
+|---|---|---|---|
+| Alpha (monthly) | 0.0462% | 0.43 | 0.671 |
+| Alpha (annualized) | 0.56% | -- | -- |
+| Beta (equal-weight universe) | 0.909 | 21.72 | -- |
+
+Alpha is not distinguishable from zero at the 5% level: on this sample the benchmark spans the strategy, and the ranking adds nothing the benchmark could not have produced by scaling its own exposure.
+
+Why this and not a Sharpe comparison: two Sharpe ratios printed next to each other carry no standard error, so they cannot separate "the ranking adds nothing" from "this sample is too small to see what it adds". The intercept above is the part of the strategy's return the benchmark cannot reproduce by scaling itself up or down, and it comes with an error bar.
+
+Standard errors are Newey-West (HAC) with 3 lags, the same convention as the factor attribution above.
+
 ## Limitations (read this before the numbers above)
 
 Each item below names a concrete way this backtest could mislead.
