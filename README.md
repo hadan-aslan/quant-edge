@@ -74,7 +74,9 @@ benchmark. Each of those gets an explicit answer in this repo:
   (a naive diff of target weights understates it a little every month), then
   charged at a configurable bps rate.
 - Tuning: parameters follow the Jegadeesh & Titman (1993) 12-1 convention
-  and were never tuned on this data. The IS/OOS split only checks stability.
+  and were never tuned on this data (the formation window is one month
+  longer than J&T's -- see [Signal and timing](#signal-and-timing)). The
+  IS/OOS split only checks stability.
 - Attribution: real Ken French factor data, run as a Carhart 4-factor
   regression (FF3 + momentum -- a momentum strategy has to be priced against
   the momentum factor), OLS with Newey-West (HAC, 3-lag) standard errors so
@@ -95,14 +97,35 @@ common history avoids both problems.
 
 #### Signal and timing
 
-Classic 12-1 momentum: at month m, assets are ranked by their compounded
-return over months [m-12, m-1]. Month m itself is excluded from the window
-to avoid short-term reversal contamination. The portfolio is long the top 3
-of 9, equal-weighted; a long-short variant exists via `--n-short`. The
-backtest engine then shifts target weights forward one more month before
-applying them to realized returns -- a full extra month of buffer beyond the
-minimum needed to avoid look-ahead. Exact mechanics are in the `signals.py`
-and `backtest.py` docstrings; the proof is `tests/test_no_lookahead.py`.
+At ranking month m, assets are ranked by their compounded return over months
+[m-12, m-1]; month m's own return is excluded to avoid short-term reversal
+contamination. The portfolio is long the top 3 of 9, equal-weighted; a
+long-short variant exists via `--n-short`. The backtest engine then shifts
+target weights forward one more month before applying them to realized
+returns.
+
+Those two shifts compose, so it is worth writing the result out end-to-end
+rather than leaving it to be reconstructed from `--lookback 12 --skip 1`.
+The weights **held during month t** are formed from return months t-13
+through t-2, and month t-1 is skipped entirely:
+
+| | Formation window | Skipped | Length |
+|---|---|---|---|
+| This repo (weights held in month t) | t-13 ... t-2 | t-1 | 12 months |
+| Jegadeesh & Titman (1993), "prior 2-12" | t-12 ... t-2 | t-1 | 11 months |
+
+The one-month gap between formation and holding -- the part that does the
+work against short-term reversal and against look-ahead -- is the classic
+convention exactly. The formation window itself is one month longer than
+J&T's eleven. I measured this rather than derived it: shocking one asset in
+one return month and checking which holding months' weights move gives
+exactly the window above, no more and no less.
+
+I am not changing the strategy to close that one-month difference. Adjusting
+a parameter after seeing the results is the data-snooping this repo spends a
+section arguing against, and the honest fix for a documentation error is to
+fix the documentation. Exact mechanics are in the `signals.py` and
+`backtest.py` docstrings; the timing proof is `tests/test_no_lookahead.py`.
 
 #### Data
 
