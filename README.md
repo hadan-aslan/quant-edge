@@ -60,9 +60,16 @@ backtests die quietly on one of look-ahead bias, ignored transaction costs,
 parameters tuned on the test data, survivorship bias, or a flattering
 benchmark. Each of those gets an explicit answer in this repo:
 
-- Look-ahead: `tests/test_no_lookahead.py` reruns the whole pipeline on a
-  truncated prefix of the data and requires every historical output to be
-  bit-identical to the full-sample run. Any hidden `.shift(-1)` would trip it.
+- Look-ahead: `tests/test_no_lookahead.py` takes a synthetic monthly-returns
+  frame, truncates it to a prefix, and requires the signal, the target
+  weights, the applied weights, turnover and both return series to come out
+  bit-identical on every row the two runs share. A hidden `.shift(-1)` in
+  `signals.py` or `backtest.py` would trip it. The honest limit of that
+  claim: the test starts *at* a returns frame, so `data.py` is outside it --
+  yfinance's auto-adjusted closes (dividend and split factors applied
+  retroactively across the whole history) and the month-end resampling are
+  not covered by any truncation test. Signal-to-trade timing is proven; the
+  data layer feeding it is argued for in the limitations instead.
 - Costs: turnover is computed from actual weight drift between rebalances
   (a naive diff of target weights understates it a little every month), then
   charged at a configurable bps rate.
