@@ -23,7 +23,10 @@ development -- both passed.
   [m-12, m-1] (excludes month m's own return -- "skip the last month" per the
   brief). The backtest engine then shifts weights forward *again* by one
   month before applying them to returns. That's a full extra month of
-  look-ahead buffer beyond the strict minimum. I chose it for conservatism
+  look-ahead buffer beyond the strict minimum. Composite effect, measured
+  rather than assumed: weights held in month t come from return months
+  [t-13, t-2], skipping t-1 -- a 12-month formation window against J&T's
+  11-month "prior 2-12", same 1-month gap. I chose it for conservatism
   and because it makes the no-look-ahead property trivially provable via
   truncation-invariance tests (see `tests/test_no_lookahead.py`).
 - **Turnover computed with drift, not a naive weight diff.** Prior weights
