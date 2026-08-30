@@ -43,7 +43,7 @@ _Parameters are identical in both windows -- this split is a stability check, no
 
 ![Equity curve](equity_curve.png)
 
-## Fama-French factor attribution
+## Carhart 4-factor (FF3 + momentum) attribution
 
 n = 315 months, R² = 0.799
 

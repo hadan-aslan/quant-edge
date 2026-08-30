@@ -55,8 +55,8 @@ monthly rebalancing (see `examples/report.md` for the full report):
 - Momentum (net): CAGR 9.02%, Sharpe 0.53, MaxDD -43.10%
 - Equal-weight benchmark: CAGR 9.40%, Sharpe 0.56, MaxDD -49.12%
 - SPY buy & hold: CAGR 8.51%, Sharpe 0.50, MaxDD -50.78%
-- FF alpha (annualized): -0.20%, t-stat -0.15 (n=315 months) -- not
-  significant
+- Carhart 4-factor alpha (annualized): -0.20%, t-stat -0.15 (n=315 months)
+  -- not significant
 
 Takeaway: momentum ranking does not add measurable value over naive
 equal-weight diversification across only 9 sectors, net of costs, over this
@@ -70,6 +70,6 @@ rather than a higher return. Reported as-is in the README and report.md.
 - Individual-stock universe (S&P sector constituents) would need explicit
   point-in-time index membership to avoid materially worse survivorship bias
   than the ETF universe -- deliberately out of scope here.
-- Rolling/expanding-window walk-forward re-estimation of the FF regression
+- Rolling/expanding-window walk-forward re-estimation of the factor regression
   (currently a single full-sample regression) would show whether the
   (already-insignificant) alpha is stable over time.

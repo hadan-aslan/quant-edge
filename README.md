@@ -3,8 +3,9 @@
 Backtest of classic 12-1 cross-sectional momentum on the 9 original SPDR
 sector ETFs (1999-2026). Headline finding: **no robust alpha after costs**.
 Net of 10 bps per trade, momentum ranking fails to beat a naive equal-weight
-portfolio of the same nine sectors (Sharpe 0.53 vs. 0.56), and Fama-French
-alpha is statistically zero (t-stat -0.15). I publish that null result as-is.
+portfolio of the same nine sectors (Sharpe 0.53 vs. 0.56), and Carhart
+4-factor alpha is statistically zero (t-stat -0.15). I publish that null
+result as-is.
 The deliverable here is a backtest methodology that survives scrutiny, which
 I think is worth more than a tuned Sharpe ratio.
 
@@ -33,10 +34,11 @@ Momentum beats SPY buy-and-hold here, but that is a low bar: equal-weighting
 the nine sectors beats SPY too. Against the benchmark that actually matters,
 the ranking adds nothing measurable. The equal-weight portfolio ends with a
 higher CAGR and a higher Sharpe. What the strategy does deliver is a smaller
-maximum drawdown (-43.10% vs. -49.12% and -50.78%). Factor attribution over
-315 months tells the same story: monthly alpha of -0.02% (annualized -0.20%,
-t-stat -0.15), with the returns almost fully explained by market beta (0.930)
-plus a momentum-factor loading of 0.215 (R² = 0.799).
+maximum drawdown (-43.10% vs. -49.12% and -50.78%). Carhart 4-factor
+attribution (Mkt-RF, SMB, HML, Mom -- FF3 plus momentum) over 315 months
+tells the same story: monthly alpha of -0.02% (annualized -0.20%, t-stat
+-0.15), with the returns almost fully explained by market beta (0.930) plus a
+momentum-factor loading of 0.215 (R² = 0.799).
 
 Two things in the output I found genuinely interesting:
 
@@ -66,9 +68,10 @@ benchmark. Each of those gets an explicit answer in this repo:
   charged at a configurable bps rate.
 - Tuning: parameters follow the Jegadeesh & Titman (1993) 12-1 convention
   and were never tuned on this data. The IS/OOS split only checks stability.
-- Attribution: real Ken French factor data, OLS with Newey-West (HAC, 3-lag)
-  standard errors so autocorrelated monthly returns don't inflate the alpha
-  t-stat.
+- Attribution: real Ken French factor data, run as a Carhart 4-factor
+  regression (FF3 + momentum -- a momentum strategy has to be priced against
+  the momentum factor), OLS with Newey-West (HAC, 3-lag) standard errors so
+  autocorrelated monthly returns don't inflate the alpha t-stat.
 - Survivorship: can't be fully fixed with free data, so it is documented
   prominently instead (see [Limitations](#limitations)).
 
@@ -151,7 +154,7 @@ src/quant_edge/
   signals.py                   12-1 momentum signal + target-weight construction
   backtest.py                  engine: weight shifting, turnover, transaction costs
   metrics.py                   CAGR, vol, Sharpe, Max Drawdown, Calmar, hit rate, turnover
-  attribution.py               Fama-French OLS regression with Newey-West errors
+  attribution.py               Carhart 4-factor OLS regression with Newey-West errors
   report.py                    metrics tables, equity-curve plot, markdown report assembly
 tests/                         offline deterministic tests + 2 opt-in live smoke tests
 examples/                      committed example run (report.md + equity_curve.png)
