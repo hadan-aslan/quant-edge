@@ -82,3 +82,83 @@ def run_factor_attribution(
         n_obs=int(fit.nobs),
         factor_names=factor_cols,
     )
+
+
+@dataclass
+class SpanningResult:
+    """Output of `run_spanning_regression` -- see that function's docstring."""
+
+    alpha_monthly: float
+    alpha_annualized: float
+    alpha_tstat: float
+    alpha_pvalue: float
+    beta: float
+    beta_tstat: float
+    r_squared: float
+    n_obs: int
+    hac_lags: int
+    benchmark_name: str
+
+
+def run_spanning_regression(
+    portfolio_returns: pd.Series,
+    benchmark_returns: pd.Series,
+    risk_free: pd.Series,
+    hac_lags: int = 3,
+    benchmark_name: str = "benchmark",
+) -> SpanningResult:
+    """Does the benchmark span the strategy? Regress one excess return on the other.
+
+        (r_strategy - rf) = alpha + beta * (r_benchmark - rf) + e
+
+    The point of this over a Sharpe comparison: "0.53 vs. 0.56" is a
+    difference between two point estimates with no standard error attached,
+    so it cannot distinguish "the ranking adds nothing" from "the ranking
+    adds something this sample is too small to see". The intercept of this
+    regression is the part of the strategy's return the benchmark cannot
+    reproduce by levering itself up or down, and it comes with a t-stat.
+
+    Standard errors are Newey-West (HAC), same estimator and same default lag
+    count as `run_factor_attribution`, for the same reason: monthly momentum
+    returns are plausibly autocorrelated, and OLS errors would overstate the
+    precision of alpha. Keeping the two regressions on one convention means a
+    reader does not have to ask why two t-stats in the same report were
+    computed differently.
+
+    All three inputs are monthly simple returns; they are inner-joined and
+    NaN rows dropped, so the regression runs on whatever months all three
+    cover.
+    """
+    aligned = pd.concat(
+        [
+            portfolio_returns.rename("port"),
+            benchmark_returns.rename("bench"),
+            risk_free.rename("rf"),
+        ],
+        axis=1,
+        join="inner",
+    ).dropna()
+
+    if len(aligned) < 6:
+        raise ValueError(
+            f"too few overlapping observations ({len(aligned)}) for a spanning regression"
+        )
+
+    y = aligned["port"] - aligned["rf"]
+    X = sm.add_constant((aligned["bench"] - aligned["rf"]).rename("bench_excess"))
+    fit = sm.OLS(y, X).fit(cov_type="HAC", cov_kwds={"maxlags": hac_lags})
+
+    alpha_monthly = float(fit.params["const"])
+
+    return SpanningResult(
+        alpha_monthly=alpha_monthly,
+        alpha_annualized=(1.0 + alpha_monthly) ** 12 - 1.0,
+        alpha_tstat=float(fit.tvalues["const"]),
+        alpha_pvalue=float(fit.pvalues["const"]),
+        beta=float(fit.params["bench_excess"]),
+        beta_tstat=float(fit.tvalues["bench_excess"]),
+        r_squared=float(fit.rsquared),
+        n_obs=int(fit.nobs),
+        hac_lags=hac_lags,
+        benchmark_name=benchmark_name,
+    )

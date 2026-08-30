@@ -44,6 +44,14 @@ development -- both passed.
   buy-and-hold SPY, which needs ~zero turnover, or to the equal-weight
   benchmark) would conflate "is diversification good" with "is monthly
   rebalancing worth its cost".
+- **The headline claim gets a standard error.** "Ranking adds nothing" used
+  to rest on a Sharpe comparison (0.53 vs. 0.56), which is two point
+  estimates with no error bar -- it cannot separate "adds nothing" from
+  "sample too small to see it". `run_spanning_regression` regresses the
+  strategy's excess return on the equal-weight benchmark's and reports the
+  intercept with a t-stat and p-value. Same HAC estimator and lag count as
+  the factor regression, deliberately: two differently-computed t-stats in
+  one report invite the question of which one to trust.
 - **One sample for every reported metric.** Sharpe needs RF, CAGR and
   drawdown do not, and Ken French publishes RF about two months in arrears --
   so Sharpe was being computed on a shorter window than the columns printed
@@ -69,6 +77,8 @@ monthly rebalancing (see `examples/report.md` for the full report):
 - SPY buy & hold: CAGR 8.55%, Sharpe 0.49, MaxDD -50.78%
 - Carhart 4-factor alpha (annualized): -0.20%, t-stat -0.14 (n=316 months)
   -- not significant
+- Spanning vs. equal-weight: alpha (annualized) +0.56%, t-stat 0.43,
+  p = 0.671, beta 0.909, R² 0.787 (n=316) -- not significant
 
 All four rows are computed on the same 316 months (2000-03 to 2026-06). The
 window stops where Ken French's RF stops, not where the price data stops, so
@@ -79,6 +89,13 @@ Takeaway: momentum ranking does not add measurable value over naive
 equal-weight diversification across only 9 sectors, net of costs, over this
 sample. The strategy's main edge vs. both benchmarks is a smaller drawdown
 rather than a higher return. Reported as-is in the README and report.md.
+
+Note the spanning alpha is *positive* while the CAGR is below the benchmark:
+beta is 0.909, so the strategy runs less benchmark exposure and the
+beta-adjusted intercept comes out slightly above zero. It does not change
+the conclusion (t-stat 0.43), but it is the reason the raw table and the
+regression appear to disagree, and it is stated in the README rather than
+smoothed over.
 
 ## Possible next steps (not started, not required for "done")
 

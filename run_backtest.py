@@ -23,7 +23,7 @@ sys.path.insert(0, str(REPO_ROOT / "src"))
 import pandas as pd
 
 from quant_edge import metrics as qm
-from quant_edge.attribution import run_factor_attribution
+from quant_edge.attribution import run_factor_attribution, run_spanning_regression
 from quant_edge.backtest import equal_weight_benchmark, run_backtest
 from quant_edge.data import SECTOR_ETFS, load_dataset
 from quant_edge.report import build_report, plot_equity_curves
@@ -162,6 +162,25 @@ def main() -> int:
     elif attribution_error is None:
         attribution_error = "factor attribution disabled via --no-factors"
 
+    # Does the equal-weight benchmark span the strategy? The headline claim of
+    # this project is that the ranking adds nothing over naive equal-weight;
+    # comparing two Sharpe ratios states that without an error bar, so the
+    # claim gets a regression with one.
+    spanning = None
+    spanning_error = None
+    if rf_series is not None:
+        try:
+            spanning = run_spanning_regression(
+                strat_net, ew, rf_series, benchmark_name="equal-weight universe"
+            )
+        except ValueError as exc:
+            spanning_error = str(exc)
+    else:
+        spanning_error = (
+            "no risk-free series available, so excess returns could not be formed "
+            "(--no-factors, or the Ken French download failed)"
+        )
+
     plot_path = out_dir / "equity_curve.png"
     plot_equity_curves(
         {
@@ -197,6 +216,8 @@ def main() -> int:
         attribution=attribution,
         attribution_error=attribution_error,
         equity_curve_relpath=plot_path.name,
+        spanning=spanning,
+        spanning_error=spanning_error,
     )
     report_path = out_dir / "report.md"
     report_path.write_text(report_md, encoding="utf-8")
@@ -215,6 +236,14 @@ def main() -> int:
         )
     else:
         print(f"Factor attribution skipped: {attribution_error}")
+    if spanning is not None:
+        print(
+            f"Spanning vs. equal-weight: alpha (annualized) = "
+            f"{spanning.alpha_annualized:+.2%}  (t-stat={spanning.alpha_tstat:.2f}, "
+            f"p={spanning.alpha_pvalue:.3f}, beta={spanning.beta:.3f}, n={spanning.n_obs})"
+        )
+    else:
+        print(f"Spanning test skipped: {spanning_error}")
 
     return 0
 
