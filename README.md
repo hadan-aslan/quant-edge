@@ -10,7 +10,7 @@ I think is worth more than a tuned Sharpe ratio.
 
 [![Tests](https://github.com/hadan-aslan/quant-edge/actions/workflows/tests.yml/badge.svg)](https://github.com/hadan-aslan/quant-edge/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Python 3.14](https://img.shields.io/badge/python-3.14-blue.svg)](requirements.txt)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](requirements.txt)
 
 ## Results
 
@@ -123,8 +123,9 @@ python run_backtest.py                                    # full default run
 python run_backtest.py --start 2010-01-01 --cost-bps 20   # sensitivity check
 ```
 
-Developed on Python 3.14 (Windows launcher: `py -3.14`). Each run writes
-`examples/report.md` and `examples/equity_curve.png`.
+Developed on Python 3.14 (Windows launcher: `py -3.14`); CI runs the test suite on
+3.11, 3.12, 3.13 and 3.14, and the pinned versions in `requirements.txt` install on
+all four. Each run writes `examples/report.md` and `examples/equity_curve.png`.
 
 ## Tests
 
