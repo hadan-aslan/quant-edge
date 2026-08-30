@@ -44,6 +44,15 @@ development -- both passed.
   buy-and-hold SPY, which needs ~zero turnover, or to the equal-weight
   benchmark) would conflate "is diversification good" with "is monthly
   rebalancing worth its cost".
+- **One sample for every reported metric.** Sharpe needs RF, CAGR and
+  drawdown do not, and Ken French publishes RF about two months in arrears --
+  so Sharpe was being computed on a shorter window than the columns printed
+  next to it. Two options: annotate every metric with its own n, or trim the
+  evaluation window to the months RF covers. I took the trim. It costs two
+  months of the sample and makes the metrics table, the factor regression and
+  the spanning regression all share one index, which is worth more than the
+  two months. `run_backtest.py` prints the trim and the report discloses it
+  under "Sample alignment".
 - **Fama-French data fetched live, never fabricated.** If the Ken French
   Data Library download fails, `data.py` raises `DataFetchError`, and
   `run_backtest.py`/`report.py` surface that as an explicit "attribution
@@ -55,11 +64,16 @@ development -- both passed.
 1999-01 to today, 9-sector universe, long top-3, 12-1 momentum, 10bps cost,
 monthly rebalancing (see `examples/report.md` for the full report):
 
-- Momentum (net): CAGR 9.02%, Sharpe 0.53, MaxDD -43.10%
+- Momentum (net): CAGR 9.13%, Sharpe 0.53, MaxDD -43.10%
 - Equal-weight benchmark: CAGR 9.40%, Sharpe 0.56, MaxDD -49.12%
-- SPY buy & hold: CAGR 8.51%, Sharpe 0.50, MaxDD -50.78%
-- Carhart 4-factor alpha (annualized): -0.20%, t-stat -0.15 (n=315 months)
+- SPY buy & hold: CAGR 8.55%, Sharpe 0.49, MaxDD -50.78%
+- Carhart 4-factor alpha (annualized): -0.20%, t-stat -0.14 (n=316 months)
   -- not significant
+
+All four rows are computed on the same 316 months (2000-03 to 2026-06). The
+window stops where Ken French's RF stops, not where the price data stops, so
+that the excess-return metrics and the return-only metrics cannot drift onto
+different samples.
 
 Takeaway: momentum ranking does not add measurable value over naive
 equal-weight diversification across only 9 sectors, net of costs, over this

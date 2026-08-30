@@ -82,15 +82,47 @@ def main() -> int:
     print(f"Strategy first active month: {active_start.date()}")
 
     idx = result.net_returns.index[result.net_returns.index >= active_start]
+
+    # One sample for every number in this report.
+    #
+    # Sharpe is an excess-return metric, so it needs RF; CAGR, vol and
+    # drawdown do not. Ken French publishes the factor file with roughly two
+    # months' lag, so RF ends before the price data does, and the Sharpe
+    # computation used to drop those trailing months on its own while the
+    # other columns kept them. The table then printed metrics from two
+    # different samples side by side as if they were one. Trimming the whole
+    # evaluation window to the months where RF exists costs a couple of
+    # months of history and buys a table whose columns are comparable to
+    # each other -- and one index shared by the metrics, the factor
+    # regression and the spanning regression.
+    rf_all = dataset.factors_monthly["RF"] if dataset.factors_monthly is not None else None
+    rf_trim_note = None
+    if rf_all is not None:
+        rf_covered = rf_all.reindex(idx).dropna().index
+        if len(rf_covered) == 0:
+            print("ERROR: no overlap between the strategy window and the risk-free rate -- aborting.")
+            return 1
+        n_dropped = len(idx) - len(rf_covered)
+        if n_dropped:
+            print(
+                f"Trimming {n_dropped} month(s) with no published risk-free rate "
+                f"({idx[-1].date()} -> {rf_covered[-1].date()}) so every metric "
+                f"uses the same sample."
+            )
+            rf_trim_note = (
+                f"{n_dropped} month(s) dropped because Ken French's factor file "
+                f"(and with it RF) ends before the price data does. Every number "
+                f"in this report uses the same {len(rf_covered)} months."
+            )
+        idx = rf_covered
+
     strat_net = result.net_returns.loc[idx]
     strat_gross = result.gross_returns.loc[idx]
     turnover = result.turnover.loc[idx]
     ew = ew_returns.reindex(idx)
     spy = benchmark_returns.reindex(idx)
 
-    rf_series = None
-    if dataset.factors_monthly is not None:
-        rf_series = dataset.factors_monthly["RF"].reindex(idx)
+    rf_series = rf_all.reindex(idx) if rf_all is not None else None
 
     def _metrics(r, rf=None, to=None):
         return qm.summarize(r, risk_free=(rf if rf is not None else 0.0), turnover=to)
@@ -153,6 +185,8 @@ def main() -> int:
         "Rebalancing": "monthly",
         "OOS split": args.oos_start if is_rows is not None else "not applied (insufficient data on one side)",
     }
+    if rf_trim_note is not None:
+        run_config["Sample alignment"] = rf_trim_note
 
     report_md = build_report(
         title="Cross-Sectional Sector Momentum -- Backtest Report",
