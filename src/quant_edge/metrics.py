@@ -44,6 +44,14 @@ def sharpe_ratio(
 
     `risk_free` can be a scalar periodic rate or a Series aligned to `returns`
     (e.g. the Fama-French RF column) for a proper excess-return Sharpe.
+
+    Caller beware: with a Series `risk_free`, any period the series does not
+    cover is dropped here, so this Sharpe can silently be computed over fewer
+    periods than `cagr` or `max_drawdown` on the same input. That matters in
+    practice because Ken French publishes RF with a lag of about two months.
+    Aligning the sample is the caller's job -- run_backtest.py trims its
+    evaluation window to the months RF covers so every metric it reports
+    shares one index.
     """
     if isinstance(risk_free, pd.Series):
         excess = (returns - risk_free.reindex(returns.index)).dropna()

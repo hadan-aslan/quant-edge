@@ -3,21 +3,22 @@
 ## Run configuration
 
 - **Universe:** XLB (Materials), XLE (Energy), XLF (Financials), XLI (Industrials), XLK (Technology), XLP (Consumer Staples), XLU (Utilities), XLV (Health Care), XLY (Consumer Discretionary)
-- **Data window (active):** 2000-03-31 to 2026-07-31 (317 months)
+- **Data window (active):** 2000-03-31 to 2026-06-30 (316 months)
 - **Momentum:** lookback=12m, skip=1m
 - **Portfolio:** long top 3 (long-only)
 - **Transaction cost:** 10.0 bps per unit one-way turnover
 - **Rebalancing:** monthly
 - **OOS split:** 2013-01-01
+- **Sample alignment:** 2 month(s) dropped because Ken French's factor file (and with it RF) ends before the price data does. Every number in this report uses the same 316 months.
 
 ## Performance -- full sample
 
 | Strategy/Benchmark | CAGR | AnnVol | Sharpe | MaxDrawdown | Calmar | HitRate | AnnTurnover |
 |---|---|---|---|---|---|---|---|
-| Momentum strategy (net of costs) | 9.02% | 15.00% | 0.53 | -43.10% | 0.21 | 64.67% | 278.27% |
-| Momentum strategy (gross) | 9.32% | 15.00% | 0.55 | -42.99% | 0.22 | 64.67% | 278.27% |
-| Equal-weight universe (benchmark) | 9.40% | 14.64% | 0.56 | -49.12% | 0.19 | 65.62% | n/a |
-| SPY buy & hold (benchmark) | 8.51% | 15.17% | 0.50 | -50.78% | 0.17 | 63.41% | n/a |
+| Momentum strategy (net of costs) | 9.13% | 15.01% | 0.53 | -43.10% | 0.21 | 64.87% | 279.07% |
+| Momentum strategy (gross) | 9.43% | 15.02% | 0.55 | -42.99% | 0.22 | 64.87% | 279.07% |
+| Equal-weight universe (benchmark) | 9.40% | 14.67% | 0.56 | -49.12% | 0.19 | 65.51% | n/a |
+| SPY buy & hold (benchmark) | 8.55% | 15.19% | 0.49 | -50.78% | 0.17 | 63.61% | n/a |
 
 ## Performance -- in-sample vs. out-of-sample
 
@@ -33,9 +34,9 @@
 
 | Strategy/Benchmark | CAGR | AnnVol | Sharpe | MaxDrawdown | Calmar | HitRate | AnnTurnover |
 |---|---|---|---|---|---|---|---|
-| Momentum strategy (net) | 13.92% | 13.32% | 0.94 | -16.85% | 0.83 | 68.10% | 252.97% |
-| Equal-weight universe | 13.29% | 13.75% | 0.85 | -23.60% | 0.56 | 69.94% | n/a |
-| SPY buy & hold | 14.89% | 14.25% | 0.95 | -23.93% | 0.62 | 69.33% | n/a |
+| Momentum strategy (net) | 14.18% | 13.33% | 0.94 | -16.85% | 0.84 | 68.52% | 254.37% |
+| Equal-weight universe | 13.32% | 13.79% | 0.86 | -23.60% | 0.56 | 69.75% | n/a |
+| SPY buy & hold | 15.01% | 14.29% | 0.94 | -23.93% | 0.63 | 69.75% | n/a |
 
 _Parameters are identical in both windows -- this split is a stability check, not a tuning step (see LIMITATIONS #3)._
 
@@ -45,16 +46,16 @@ _Parameters are identical in both windows -- this split is a stability check, no
 
 ## Carhart 4-factor (FF3 + momentum) attribution
 
-n = 315 months, R² = 0.799
+n = 316 months, R² = 0.799
 
 | | Estimate | t-stat |
 |---|---|---|
-| Alpha (monthly) | -0.0171% | -0.15 |
+| Alpha (monthly) | -0.0166% | -0.14 |
 | Alpha (annualized) | -0.20% | -- |
-| Beta Mkt-RF | 0.930 | 21.45 |
-| Beta SMB | -0.138 | -2.60 |
-| Beta HML | 0.221 | 3.76 |
-| Beta Mom | 0.215 | 5.94 |
+| Beta Mkt-RF | 0.930 | 21.44 |
+| Beta SMB | -0.138 | -2.61 |
+| Beta HML | 0.221 | 3.78 |
+| Beta Mom | 0.215 | 5.96 |
 
 Standard errors are Newey-West (HAC) with 3 lags to account for potential autocorrelation in monthly strategy returns.
 

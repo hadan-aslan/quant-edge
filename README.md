@@ -18,15 +18,19 @@ I think is worth more than a tuned Sharpe ratio.
 From the committed run in [examples/report.md](examples/report.md): 9 sector
 ETFs, long the top 3 by 12-1 momentum, monthly rebalancing, 10 bps one-way
 transaction cost. Prices are pulled from 1999-01; after the momentum
-formation period the strategy is invested from 2000-03 through 2026-07
-(317 months).
+formation period the strategy is invested from 2000-03 through 2026-06
+(316 months). Every figure below comes from that one 316-month sample --
+including Sharpe, which needs a risk-free rate. Ken French publishes his
+factor file about two months in arrears, so the evaluation window is trimmed
+to the months RF actually covers rather than letting each metric quietly
+choose its own sample.
 
 | | CAGR | Ann. Vol | Sharpe | Max Drawdown |
 |---|---|---|---|---|
-| Momentum strategy (net of costs) | 9.02% | 15.00% | 0.53 | -43.10% |
-| Momentum strategy (gross) | 9.32% | 15.00% | 0.55 | -42.99% |
-| Equal-weight universe (benchmark) | 9.40% | 14.64% | 0.56 | -49.12% |
-| SPY buy & hold (benchmark) | 8.51% | 15.17% | 0.50 | -50.78% |
+| Momentum strategy (net of costs) | 9.13% | 15.01% | 0.53 | -43.10% |
+| Momentum strategy (gross) | 9.43% | 15.02% | 0.55 | -42.99% |
+| Equal-weight universe (benchmark) | 9.40% | 14.67% | 0.56 | -49.12% |
+| SPY buy & hold (benchmark) | 8.55% | 15.19% | 0.49 | -50.78% |
 
 ![Equity curve: momentum strategy vs. benchmarks, log scale](examples/equity_curve.png)
 
@@ -35,21 +39,23 @@ the nine sectors beats SPY too. Against the benchmark that actually matters,
 the ranking adds nothing measurable. The equal-weight portfolio ends with a
 higher CAGR and a higher Sharpe. What the strategy does deliver is a smaller
 maximum drawdown (-43.10% vs. -49.12% and -50.78%). Carhart 4-factor
-attribution (Mkt-RF, SMB, HML, Mom -- FF3 plus momentum) over 315 months
-tells the same story: monthly alpha of -0.02% (annualized -0.20%, t-stat
--0.15), with the returns almost fully explained by market beta (0.930) plus a
-momentum-factor loading of 0.215 (R² = 0.799).
+attribution (Mkt-RF, SMB, HML, Mom -- FF3 plus momentum) over the same 316
+months tells the same story: monthly alpha of -0.02% (annualized -0.20%,
+t-stat -0.14), with the returns almost fully explained by market beta (0.930)
+plus a momentum-factor loading of 0.215 (R² = 0.799).
 
 Two things in the output I found genuinely interesting:
 
 - The in-sample/out-of-sample split (at 2013-01-01) looks dramatic at first
   glance: net Sharpe 0.20 before, 0.94 after. But every series improves in
-  the second window (SPY goes from 0.08 to 0.95), so this is a regime effect,
+  the second window (SPY goes from 0.08 to 0.94), so this is a regime effect,
   not evidence the strategy "got better".
-- Costs bite even with only 9 assets and monthly rebalancing. Annualized
-  one-way turnover of 278.27% turns a 9.32% gross CAGR into 9.02% net, a
-  drag of 0.30 pp per year against a 0.38 pp gap to the equal-weight
-  benchmark. Even gross of costs, the strategy would still trail it.
+- Costs are the whole margin. Annualized one-way turnover of 279.07% turns a
+  9.43% gross CAGR into 9.13% net, a drag of 0.30 pp per year. Gross of
+  costs the strategy and the equal-weight benchmark are a coin flip (9.43%
+  vs. 9.40% CAGR, and the benchmark still has the better Sharpe at 0.56 vs.
+  0.55); net of them the ranking is behind by 0.27 pp. Whatever the ranking
+  picks up, it is smaller than the turnover needed to harvest it.
 
 ## Why I built it
 
