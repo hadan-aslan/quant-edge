@@ -46,7 +46,7 @@ def parse_args() -> argparse.Namespace:
     )
     p.add_argument("--output-dir", default=str(REPO_ROOT / "examples"), help="Report/plot output dir")
     p.add_argument(
-        "--no-factors", action="store_true", help="Skip Fama-French attribution entirely"
+        "--no-factors", action="store_true", help="Skip the factor download and attribution entirely"
     )
     return p.parse_args()
 
@@ -128,7 +128,7 @@ def main() -> int:
         except ValueError as exc:
             attribution_error = str(exc)
     elif attribution_error is None:
-        attribution_error = "Fama-French attribution disabled via --no-factors"
+        attribution_error = "factor attribution disabled via --no-factors"
 
     plot_path = out_dir / "equity_curve.png"
     plot_equity_curves(
@@ -176,11 +176,11 @@ def main() -> int:
         )
     if attribution is not None:
         print(
-            f"FF alpha (annualized) = {attribution.alpha_annualized:+.2%}  "
+            f"Carhart 4-factor alpha (annualized) = {attribution.alpha_annualized:+.2%}  "
             f"(t-stat={attribution.alpha_tstat:.2f}, n={attribution.n_obs})"
         )
     else:
-        print(f"FF attribution skipped: {attribution_error}")
+        print(f"Factor attribution skipped: {attribution_error}")
 
     return 0
 

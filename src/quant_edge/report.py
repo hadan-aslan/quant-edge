@@ -64,6 +64,18 @@ def metrics_table_markdown(rows: dict[str, dict[str, float]]) -> str:
     return "\n".join(lines)
 
 
+def attribution_heading(result: AttributionResult | None) -> str:
+    """Name the model that was actually estimated, not the factor data vendor.
+
+    Four factors (Mkt-RF, SMB, HML, Mom) is Carhart (1997), not Fama-French
+    three-factor -- the distinction matters here because the momentum loading
+    is the whole point of the regression.
+    """
+    if result is not None and "Mom" not in result.factor_names:
+        return "## Fama-French 3-factor attribution"
+    return "## Carhart 4-factor (FF3 + momentum) attribution"
+
+
 def attribution_table_markdown(result: AttributionResult | None, error: str | None) -> str:
     if result is None:
         reason = error or "not computed"
@@ -196,7 +208,7 @@ def build_report(
     parts.append(f"![Equity curve]({equity_curve_relpath})")
     parts.append("")
 
-    parts.append("## Fama-French factor attribution")
+    parts.append(attribution_heading(attribution))
     parts.append("")
     parts.append(attribution_table_markdown(attribution, attribution_error))
     parts.append("")

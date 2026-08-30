@@ -1,7 +1,14 @@
-"""Fama-French factor attribution via OLS (statsmodels), with Newey-West (HAC) errors.
+"""Carhart 4-factor attribution via OLS (statsmodels), with Newey-West (HAC) errors.
 
 Regresses portfolio *excess* returns (portfolio return minus the risk-free
-rate, both monthly) on Mkt-RF, SMB, HML, and optionally Mom (momentum). Uses
+rate, both monthly) on Mkt-RF, SMB, HML, and optionally Mom (momentum). With
+`use_momentum=True` (the default, and what the report uses) that is the
+Carhart (1997) 4-factor model, i.e. Fama-French 3 plus momentum -- naming it
+"Fama-French" would understate the model, since a momentum strategy's
+loading on the momentum factor is exactly what the regression is there to
+absorb. With `use_momentum=False` it reduces to plain Fama-French 3-factor.
+The factor *data* is Fama-French/Ken French either way; only the model
+specification changes. Uses
 HAC (Newey-West) standard errors because monthly strategy returns -- momentum
 in particular -- are plausibly autocorrelated, which would otherwise bias
 plain OLS t-stats upward (overstating significance). This is exactly the kind
@@ -35,7 +42,7 @@ def run_factor_attribution(
     use_momentum: bool = True,
     hac_lags: int = 3,
 ) -> AttributionResult:
-    """Regress portfolio excess returns on Fama-French factors.
+    """Regress portfolio excess returns on the Carhart 4-factor set.
 
     `factors` must have columns 'Mkt-RF', 'SMB', 'HML', 'RF', and 'Mom' if
     `use_momentum=True`, all as decimal monthly returns (see data.py).
