@@ -1,0 +1,45 @@
+name: Tests
+
+# Runs the offline, deterministic test suite on every push/PR.
+# tests/test_live_smoke.py skips itself unless QUANT_EDGE_LIVE_TESTS=1 is set,
+# and CI deliberately does not set it: a runner should not depend on yfinance
+# or the Ken French Data Library being reachable to report pass/fail.
+# GitHub Actions' free tier only -- actions/checkout and actions/setup-python
+# are the official free actions; no third-party marketplace action is used.
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # requirements.txt pins exact versions for reproducibility; this matrix
+        # is what actually shows on which interpreters those pins resolve and
+        # the suite passes. If a version goes red, narrow the matrix AND the
+        # README's Python claim to match the measurement.
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Run offline test suite
+        run: python -m pytest -q

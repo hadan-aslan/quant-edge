@@ -8,6 +8,7 @@ alpha is statistically zero (t-stat -0.15). I publish that null result as-is.
 The deliverable here is a backtest methodology that survives scrutiny, which
 I think is worth more than a tuned Sharpe ratio.
 
+[![Tests](https://github.com/hadan-aslan/quant-edge/actions/workflows/tests.yml/badge.svg)](https://github.com/hadan-aslan/quant-edge/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Python 3.14](https://img.shields.io/badge/python-3.14-blue.svg)](requirements.txt)
 
