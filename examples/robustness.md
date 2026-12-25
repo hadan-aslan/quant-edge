@@ -110,6 +110,8 @@ The cells pay trading costs and the benchmark does not, which pulls every t-stat
   other returns, and I did not vary them.
 - The p-values are per window and per tail. They are not corrected for looking at several windows
   or at both tails.
+- The CSV also holds Carhart t-stats for the three sub-periods, from -3.72 to 2.55. I did
+  not run the max-t test on them, so they carry no conclusion here.
 - The 450 cells without a skipped month assume a trade at the same month-end close that ends
   the signal. No future return enters the signal, but I would have had to know that price and trade
   at it in the same moment. The 450 cells with a skipped month leave a full month in between.

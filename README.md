@@ -176,9 +176,9 @@ answer in this repo:
 - Costs: turnover is computed from actual weight drift between rebalances
   (a naive diff of target weights understates it a little every month), then
   charged at a configurable bps rate.
-- Tuning: parameters follow the Jegadeesh & Titman (1993) 12-1 convention
+- Tuning: parameters follow the usual 12-1 convention (after Jegadeesh & Titman 1993)
   and were never tuned on this data (the formation window is one month
-  longer than J&T's, see [Signal and timing](#signal-and-timing)). The
+  longer than Ken French's, see [Signal and timing](#signal-and-timing)). The
   IS/OOS split and the robustness grid only check stability.
 - Attribution: Ken French factor data, run as a Carhart 4-factor
   regression (FF3 + momentum, because a momentum strategy has to be priced
@@ -219,11 +219,11 @@ through t-2, and month t-1 is skipped entirely:
 | | Formation window | Skipped | Length |
 |---|---|---|---|
 | This repo (weights held in month t) | t-13 ... t-2 | t-1 | 12 months |
-| Jegadeesh & Titman (1993), "prior 2-12" | t-12 ... t-2 | t-1 | 11 months |
+| Ken French's momentum factor, "prior 2-12" | t-12 ... t-2 | t-1 | 11 months |
 
 The one-month gap between formation and holding, which does the work against
 short-term reversal and against look-ahead, is the classic convention exactly.
-The formation window itself is one month longer than J&T's eleven. I measured this rather than derived it: shocking one asset in
+The formation window itself is one month longer than French's eleven. I measured this rather than derived it: shocking one asset in
 one return month and checking which holding months' weights move gives
 exactly the window above, no more and no less.
 

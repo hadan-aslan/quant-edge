@@ -25,7 +25,7 @@ development -- both passed.
   month before applying them to returns. That's a full extra month of
   look-ahead buffer beyond the strict minimum. Composite effect, measured
   rather than assumed: weights held in month t come from return months
-  [t-13, t-2], skipping t-1 -- a 12-month formation window against J&T's
+  [t-13, t-2], skipping t-1 -- a 12-month formation window against Ken French's
   11-month "prior 2-12", same 1-month gap. I chose it for conservatism
   and because it makes the no-look-ahead property trivially provable via
   truncation-invariance tests (see `tests/test_no_lookahead.py`).
@@ -70,8 +70,9 @@ development -- both passed.
 
 - **An incomplete price download stops the run.** yfinance returns a failed
   ticker as an empty column and carries on. Two scripts downloading at the same
-  time were enough to trigger it (its cache was locked), and the backtest then
-  ranked eight sectors under a report that listed nine. `check_complete` in
+  time were enough to trigger it (its cache was locked), and so was a first run
+  with an empty cache. Tickers are now fetched one after the other. The backtest
+  had ranked eight sectors under a report that listed nine. `check_complete` in
   `data.py` now requires a price for every ticker at every month-end.
 
 ## Real backtest result (committed, not cherry-picked)
@@ -112,8 +113,8 @@ smoothed over.
   went into git (commit "define the parameter grid and the max-t test before
   running either") before the first run on real data. I already knew the baseline result, and
   the report says so.
-- **11 months is in the grid** because it is the length Jegadeesh & Titman use
-  and this repo's baseline is one month longer.
+- **11 months is in the grid** because it is the length of Ken French's
+  "prior 2-12" window, and this repo's baseline is one month longer.
 - **Max-t bootstrap, not a deflated Sharpe ratio.** The deflated Sharpe ratio
   needs the number of independent trials. 900 cells that hold similar
   portfolios are far fewer than 900 independent trials, and any figure I put

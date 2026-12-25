@@ -204,6 +204,7 @@ def build_markdown(cells: pd.DataFrame, summary: pd.DataFrame, blocks: dict[floa
     s = _row(summary)
     full = cells[cells["window"] == rb.FULL_SAMPLE]
     best_by_skip = full.groupby("skip")["t_stat"].max()
+    sub_carhart = cells.loc[cells["window"] != rb.FULL_SAMPLE, "carhart_t_stat"]
     other = ", ".join(f"{p:.2f} with {b:g}-month blocks" for b, p in blocks.items())
     return f"""# Robustness grid
 
@@ -282,6 +283,8 @@ The cells pay trading costs and the benchmark does not, which pulls every t-stat
   other returns, and I did not vary them.
 - The p-values are per window and per tail. They are not corrected for looking at several windows
   or at both tails.
+- The CSV also holds Carhart t-stats for the three sub-periods, from {sub_carhart.min():.2f} to {sub_carhart.max():.2f}. I did
+  not run the max-t test on them, so they carry no conclusion here.
 - The {(full['skip'] == 0).sum()} cells without a skipped month assume a trade at the same month-end close that ends
   the signal. No future return enters the signal, but I would have had to know that price and trade
   at it in the same moment. The {(full['skip'] == 1).sum()} cells with a skipped month leave a full month in between.
