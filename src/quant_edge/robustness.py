@@ -5,9 +5,9 @@ set in advance and stays the result of this project. This module re-runs the
 same strategy over every combination in the grid below and asks one question of
 the whole set: is there more positive alpha in it than chance would produce?
 
-It returns distributions and a test for the largest t-stat among all cells. It
-does not rank the cells, because picking the best one afterwards is the
-data-snooping the rest of the project tries to avoid.
+It returns distributions, a test for the largest t-stat among all cells and the
+same test for the smallest. It does not rank the cells, because picking the best
+one afterwards is the data-snooping the rest of the project tries to avoid.
 
 Alpha is the intercept of the regression used for the headline claim,
 
@@ -151,10 +151,14 @@ class MaxTResult:
 
     @property
     def critical_value_low(self) -> float:
+        """The same hurdle for the worst cell."""
         return float(np.quantile(self.min_t, 0.05))
 
     def p_value(self, observed_max_t: float) -> float:
         return float((1 + (self.max_t >= observed_max_t).sum()) / (len(self.max_t) + 1))
+
+    def p_value_low(self, observed_min_t: float) -> float:
+        return float((1 + (self.min_t <= observed_min_t).sum()) / (len(self.min_t) + 1))
 
     def p_share(self, observed_share: float) -> float:
         n = len(self.share_positive)
@@ -250,6 +254,9 @@ def evaluate(
                     "critical_t": null.critical_value,
                     "p_max_t": null.p_value(float(t.max())),
                     "n_above_critical": int((t > null.critical_value).sum()),
+                    "min_t": float(t.min()),
+                    "critical_t_low": null.critical_value_low,
+                    "p_min_t": null.p_value_low(float(t.min())),
                     "n_below_critical": int((t < null.critical_value_low).sum()),
                     "baseline_alpha": float(annual[is_base][0]),
                     "baseline_t": float(t[is_base][0]),

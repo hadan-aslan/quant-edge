@@ -139,6 +139,17 @@ def verdict(summary: pd.DataFrame) -> str:
     )
 
 
+def lower_verdict(summary: pd.DataFrame) -> str:
+    hits = summary[summary["p_min_t"] < 0.05]
+    if hits.empty:
+        return (
+            "In no row is the worst cell worse than luck alone explains at the 5% level, so the grid "
+            "does not show\nthat any version reliably loses to the benchmark either."
+        )
+    names = ", ".join(f"{s['window']} ({s['test']})" for _, s in hits.iterrows())
+    return f"The worst cell is worse than luck alone explains at the 5% level in: {names}."
+
+
 def _table(header: list[str], rows: list[list[str]]) -> str:
     lines = ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
     return "\n".join(lines + ["| " + " | ".join(r) + " |" for r in rows])
@@ -150,14 +161,25 @@ def _signed(x: float, fmt: str) -> str:
     return text.replace("-", "", 1) if not any(c in "123456789" for c in text) else text
 
 
+def _row_name(s: pd.Series) -> str:
+    return s["window"] if s["test"] == SPAN else f"{s['window']}, Carhart alpha"
+
+
+def lower_tail_table(summary: pd.DataFrame) -> str:
+    return _table(
+        ["Window", "t < -1.96", "Smallest t", "Lower hurdle", "p-value"],
+        [[_row_name(s), f"{s['n_t_below_-1.96']} of {s['n_cells']}", f"{s['min_t']:.2f}",
+          f"{s['critical_t_low']:.2f}", f"{s['p_min_t']:.2f}"] for _, s in summary.iterrows()],
+    )
+
+
 def window_table(summary: pd.DataFrame) -> str:
     header = ["Window", "Months", "Alpha > 0", "Median alpha", "Middle 90% of alphas", "Median t",
               "t > 1.96", "Largest t", "Hurdle", "p-value"]
     rows = []
     for _, s in summary.iterrows():
-        name = s["window"] if s["test"] == SPAN else f"{s['window']}, Carhart alpha"
         rows.append([
-            name, str(s["n_months"]), f"{s['share_positive']:.0%}", _signed(s["median_alpha"], "+.2%"),
+            _row_name(s), str(s["n_months"]), f"{s['share_positive']:.0%}", _signed(s["median_alpha"], "+.2%"),
             f"{s['alpha_p05']:+.1%} to {s['alpha_p95']:+.1%}", _signed(s["median_t"], ".2f"),
             f"{s['n_t_above_1.96']} of {s['n_cells']}", f"{s['max_t']:.2f}",
             f"{s['critical_t']:.2f}", f"{s['p_max_t']:.2f}",
@@ -180,6 +202,8 @@ def parameter_table(cells: pd.DataFrame, only: str | None = None) -> str:
 def build_markdown(cells: pd.DataFrame, summary: pd.DataFrame, blocks: dict[float, float],
                    n_boot: int, mean_block: float) -> str:
     s = _row(summary)
+    full = cells[cells["window"] == rb.FULL_SAMPLE]
+    best_by_skip = full.groupby("skip")["t_stat"].max()
     other = ", ".join(f"{p:.2f} with {b:g}-month blocks" for b, p in blocks.items())
     return f"""# Robustness grid
 
@@ -235,6 +259,18 @@ The same resamples show why the share of positive alphas is weak evidence. The c
 similar portfolios, so they rise and fall together: with no alpha anywhere, the share lies between
 {s['null_share_p05']:.0%} and {s['null_share_p95']:.0%} in nine of ten resamples. I observe {s['share_positive']:.0%}.
 
+## The lower tail
+
+The test above is one-sided. It asks whether any cell beats the benchmark, because that is the
+claim a momentum strategy makes. Some cells also do worse than the benchmark with a t-stat below
+-1.96 when judged alone. The same resamples give a hurdle for the worst cell, again at 5%:
+
+{lower_tail_table(summary)}
+
+{lower_verdict(summary)}
+The cells pay trading costs and the benchmark does not, which pulls every t-stat with a cost above
+0 bps down.
+
 ## Limits
 
 - The sample is small for this question. The baseline alpha has a standard error of
@@ -244,9 +280,15 @@ similar portfolios, so they rise and fall together: with no alpha anywhere, the 
   before the first run on real data.
 - Quarterly and half-yearly trading use fixed calendar months. Other starting months give
   other returns, and I did not vary them.
-- The p-values are per window. They are not corrected for looking at several windows.
+- The p-values are per window and per tail. They are not corrected for looking at several windows
+  or at both tails.
+- The {(full['skip'] == 0).sum()} cells without a skipped month assume a trade at the same month-end close that ends
+  the signal. No future return enters the signal, but I would have had to know that price and trade
+  at it in the same moment. The {(full['skip'] == 1).sum()} cells with a skipped month leave a full month in between.
+  Over the full sample their t-stats reach at most {best_by_skip[1]:.2f}, against {best_by_skip[0]:.2f} without the skip.
 - Everything in the [limitations of the main report](report.md) applies here as well, including
-  the benchmark that carries no costs and the nine-sector universe.
+  the benchmark that carries no costs and the nine-sector universe. The extra month of buffer in
+  point 2 there exists only in cells with a skipped month.
 """
 
 
@@ -308,7 +350,9 @@ def build_summary_pdf(cells: pd.DataFrame, summary: pd.DataFrame, out_path: Path
         Image(chart, width=width, height=width * 4.6 / 9),
         para("Each bar counts versions. Further right means stronger evidence that the version beats the "
              "yardstick, and zero means no difference. The first hurdle on the right applies to a single version "
-             f"tested on its own, the second to the best of {n}."),
+             f"tested on its own, the second to the best of {n}. On the left, {s['n_t_below_-1.96']} versions look clearly "
+             "worse than the yardstick when judged alone, "
+             + ("also within what luck produces." if s["p_min_t"] >= 0.05 else "more than luck explains.")),
         Paragraph("Why one good version would not be proof", head),
         para(f"Whoever tries {n} versions will find some that look good by luck. In {lucky['window']}, "
              f"{lucky['n_t_above_1.96']} versions pass the usual test when each is judged alone. I therefore simulated "
@@ -328,5 +372,5 @@ def build_summary_pdf(cells: pd.DataFrame, summary: pd.DataFrame, out_path: Path
     ]
     SimpleDocTemplate(
         str(out_path), pagesize=A4, invariant=1, title="Sector momentum: robustness in plain language",
-        author="Hadan Aslan", leftMargin=18 * mm, rightMargin=18 * mm, topMargin=15 * mm, bottomMargin=12 * mm,
+        author="Hadan Aslan", leftMargin=18 * mm, rightMargin=18 * mm, topMargin=12 * mm, bottomMargin=10 * mm,
     ).build(story)

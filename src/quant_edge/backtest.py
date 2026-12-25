@@ -7,11 +7,13 @@ No-look-ahead alignment (the one rule this whole module exists to enforce):
     portfolio_return.loc[m] = sum(applied_weights.loc[m] * returns.loc[m])
 
 i.e. weights are shifted forward by exactly one period before being multiplied
-by realized returns. `signals.py` already builds `target_weights.loc[m]` using
+by realized returns. With the default skip of one month, `signals.py` builds `target_weights.loc[m]` using
 only data through month m-1 (see its docstring), so combined with this one
 extra shift, a decision made using data up to month m-2 is what earns the
 return realized in month m. That's a full month of margin beyond the
-minimum required to avoid look-ahead -- intentionally conservative.
+minimum required to avoid look-ahead -- intentionally conservative. With
+skip=0 the margin is gone: the signal ends at the close of month m-1, which is
+also the price at which the position is assumed to be opened.
 
 Turnover is computed properly (not just a diff of target weights): the
 previous period's weights are first "drifted" forward by that period's

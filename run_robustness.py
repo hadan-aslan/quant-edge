@@ -21,7 +21,7 @@ sys.path.insert(0, str(REPO_ROOT / "src"))
 
 from quant_edge import robustness as rb
 from quant_edge import robustness_report as rr
-from quant_edge.data import load_dataset
+from quant_edge.data import DataFetchError, load_dataset
 from quant_edge.signals import momentum_signal
 
 MEAN_BLOCK = 6.0
@@ -35,7 +35,11 @@ def main() -> int:
     p.add_argument("--output-dir", type=Path, default=REPO_ROOT / "examples")
     args = p.parse_args()
 
-    dataset = load_dataset(start="1999-01-01", end=args.end)
+    try:
+        dataset = load_dataset(start="1999-01-01", end=args.end)
+    except DataFetchError as exc:
+        print(f"ERROR: {exc}")
+        return 1
     if dataset.factors_monthly is None:
         print(f"ERROR: no factor data, and alpha needs the risk-free rate: {dataset.factors_error}")
         return 1
@@ -63,6 +67,8 @@ def main() -> int:
 
     print("\n" + rr.window_table(summary))
     print("\n" + rr.verdict(summary))
+    print("\n" + rr.lower_tail_table(summary))
+    print("\n" + rr.lower_verdict(summary))
     print(f"\nWrote robustness.md, robustness_grid.csv, two charts and robustness_summary.pdf to {out}")
     return 0
 
