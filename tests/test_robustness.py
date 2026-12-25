@@ -1,10 +1,13 @@
-"""Offline tests for the robustness grid, all on synthetic data."""
+"""Offline tests for the robustness grid: synthetic data, plus the README against examples/."""
+
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
 
 from quant_edge import robustness as rb
+from quant_edge import robustness_report as rr
 from quant_edge.attribution import run_factor_attribution, run_spanning_regression
 from quant_edge.backtest import equal_weight_benchmark, run_backtest
 from quant_edge.signals import build_target_weights, momentum_signal
@@ -187,3 +190,59 @@ def test_bootstrap_blocks_are_consecutive_and_the_right_length():
 def test_same_seed_same_result():
     y, x = _panel()
     assert _max_t_p(y, x, seed=5) == _max_t_p(y, x, seed=5)
+
+
+# --- outputs ------------------------------------------------------------------------
+
+
+def test_heatmap_cells_sit_under_their_own_labels(grid_run):
+    """The chart draws columns in table order under fixed skip/no-skip headings."""
+    cells = grid_run[4]
+    table = rr.heatmap_table(cells)
+    assert list(table.columns) == [(s, f) for s in rb.SKIP_MONTHS for f in rb.FORMATION_MONTHS]
+    assert list(table.index) == [(e, n) for e in rb.REBALANCE_EVERY for n in rb.N_LONG]
+    full = cells[(cells["window"] == rb.FULL_SAMPLE) & (cells["cost_bps"] == 10)]
+    cell = full.query("skip == 1 and formation == 6 and rebalance_every == 3 and n_long == 2")
+    assert table.loc[(3, 2), (1, 6)] == cell["t_stat"].item()
+
+
+def test_verdict_follows_the_p_value(grid_run):
+    summary = grid_run[5].copy()
+    summary["p_max_t"] = 0.5
+    assert "does not depend" in rr.verdict(summary)
+    summary.loc[0, "p_max_t"] = 0.01
+    assert "does not hold" in rr.verdict(summary)
+
+
+def test_summary_pdf_is_one_page(grid_run, tmp_path):
+    cells, summary = grid_run[4], grid_run[5]
+    rr.build_summary_pdf(cells, summary, tmp_path / "s.pdf")
+    assert (tmp_path / "s.pdf").read_bytes().count(b"/Type /Page\n") == 1
+
+
+# --- the README against the committed results -------------------------------------
+
+
+def test_readme_numbers_match_the_committed_grid():
+    root = Path(__file__).resolve().parents[1]
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    report = (root / "examples" / "robustness.md").read_text(encoding="utf-8")
+    cells = pd.read_csv(root / "examples" / "robustness_grid.csv")
+    section = readme.split("## Robustness grid")[1].split("\n## ")[0]
+
+    rows = [line for line in section.splitlines() if line.startswith("|")]
+    assert len(rows) == 7 and "\n".join(rows) in report
+
+    flat = " ".join(section.split())
+    full = cells[cells["window"] == rb.FULL_SAMPLE]
+    by_cost = (full["alpha_annualized"] > 0).groupby(full["cost_bps"]).mean()
+    assert f"from {by_cost[0]:.0%} at 0 bps to {by_cost[50]:.0%} at 50 bps" in flat
+    assert not (full["t_stat"] > 1.96).any()  # "none of them reaches a t-stat of 1.96"
+    for window, t in cells.groupby("window")["t_stat"]:
+        row = next(r for r in rows if r.startswith(f"| {window} |"))
+        assert f"| {(t > 0).mean():.0%} |" in row
+        assert f"| {(t > 1.96).sum()} of {len(t)} | {t.max():.2f} |" in row
+
+    others = full[(full[rb.PARAMS].drop(columns="formation") == pd.Series(rb.BASELINE).drop("formation")).all(axis=1)]
+    t = others.set_index("formation")["t_stat"]
+    assert f"its t-stat is {t[11]:.2f} instead of {t[12]:.2f}" in " ".join(readme.split())
