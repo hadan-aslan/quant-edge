@@ -112,12 +112,34 @@ def to_month_end(daily_prices: pd.DataFrame) -> pd.DataFrame:
     return monthly.dropna(how="all")
 
 
-def fetch_monthly_prices(
-    tickers: list[str], start: str, end: str | None = None
-) -> pd.DataFrame:
-    """Convenience: daily fetch + month-end resample for a list of tickers."""
-    daily = fetch_daily_prices(tickers, start=start, end=end)
-    return to_month_end(daily)
+def check_complete(daily_prices: pd.DataFrame, universe: list[str], benchmark: str) -> None:
+    """Raise DataFetchError unless every ticker has a price at every month-end.
+
+    yfinance reports a failed ticker as an all-NaN column and carries on, which
+    would shrink the ranked universe without a word. The check starts in the
+    first month in which any ticker of the universe trades (SPY is older than
+    the sector ETFs). It looks at the last trading day of each month, because
+    `to_month_end` would otherwise pass off a quote from mid-month as a
+    month-end price.
+    """
+    prices = daily_prices.reindex(columns=[*universe, benchmark])
+    month_ends = prices.groupby(prices.index.to_period("M")).tail(1)
+    month_ends.index = month_ends.index.to_period("M")
+    traded = month_ends.index[month_ends[universe].notna().any(axis=1)]
+    if traded.empty:
+        raise DataFetchError(f"no month-end prices for any of {', '.join(universe)}")
+    months = pd.period_range(traded[0], month_ends.index[-1], freq="M")
+    missing = month_ends.reindex(months).isna()
+    if missing.any(axis=None):
+        gaps = [
+            f"{ticker} ({n} of {len(months)}, first {missing[ticker].idxmax()})"
+            for ticker, n in missing.sum().items()
+            if n
+        ]
+        raise DataFetchError(
+            f"incomplete price data, month-end prices missing for {', '.join(gaps)}. "
+            "Usually a failed Yahoo request: run the script again."
+        )
 
 
 # --- Fama-French factors (Ken French Data Library) ------------------------------
@@ -226,12 +248,18 @@ def load_dataset(
     tickers: dict[str, str] | None = None,
     include_factors: bool = True,
 ) -> Dataset:
-    """Load everything a backtest needs in one call, failing loudly (not silently)."""
-    universe = tickers or SECTOR_ETFS
-    all_tickers = list(universe.keys()) + [BENCHMARK_TICKER]
-    monthly = fetch_monthly_prices(all_tickers, start=start, end=end)
+    """Load everything a backtest needs in one call.
 
-    prices_monthly = monthly[list(universe.keys())]
+    Raises DataFetchError if any price series is missing or has gaps. Missing
+    factors do not raise: they come back as None with the reason in
+    `factors_error`, and the caller decides.
+    """
+    universe = list(tickers or SECTOR_ETFS)
+    daily = fetch_daily_prices([*universe, BENCHMARK_TICKER], start=start, end=end)
+    check_complete(daily, universe, BENCHMARK_TICKER)
+    monthly = to_month_end(daily)
+
+    prices_monthly = monthly[universe]
     benchmark_monthly = monthly[BENCHMARK_TICKER]
 
     factors_monthly = None

@@ -68,6 +68,12 @@ development -- both passed.
   skipped: <reason>" in the report rather than silently omitting the section
   or inventing numbers.
 
+- **An incomplete price download stops the run.** yfinance returns a failed
+  ticker as an empty column and carries on. Two scripts downloading at the same
+  time were enough to trigger it (its cache was locked), and the backtest then
+  ranked eight sectors under a report that listed nine. `check_complete` in
+  `data.py` now requires a price for every ticker at every month-end.
+
 ## Real backtest result (committed, not cherry-picked)
 
 Prices from 1999-01, run with `--end 2026-07-01`, 9-sector universe, long top-3, 12-1 momentum, 10bps cost,
@@ -120,6 +126,9 @@ smoothed over.
   6.0% with 106 months, the length of a sub-period. Comparing the best cell
   with 1.96 would reject 27% and 31% of the time. The test suite repeats this
   with 200 datasets to stay fast.
+- **Both tails are reported.** The question is one-sided (does anything beat the
+  benchmark?), but the CSV shows cells with t < -1.96, so the report counts them
+  and gives the worst cell its own hurdle from the same resamples.
 - **Every cell uses the baseline's months** and starts from cash in March
   2000. Shorter formation windows could start earlier, but then differences
   between cells would mix parameters with sample.
