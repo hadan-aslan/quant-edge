@@ -193,7 +193,7 @@ Each item below names a concrete way this backtest could mislead.
    used by Ken French's own momentum factor), **not** tuned on this dataset.
    One honest deviation from that convention: the weights held in month t are
    formed from return months [t-13, t-2], a 12-month formation window with a
-   1-month gap, where J&T's "prior 2-12" is the 11 months [t-12, t-2]. The
+   1-month gap, where Ken French's "prior 2-12" is the 11 months [t-12, t-2]. The
    gap matches; the window is one month longer. It is left as-is rather than
    trimmed after the fact -- see the README section "Signal and timing".
    No walk-forward re-optimization and no "try until Sharpe looks good" was

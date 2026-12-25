@@ -86,6 +86,8 @@ def fetch_daily_prices(tickers: list[str], start: str, end: str | None = None) -
             progress=False,
             auto_adjust=True,
             group_by="column",
+            # In parallel, yfinance's own cache can lock on a first run and drop a ticker.
+            threads=False,
         )
     except Exception as exc:  # pragma: no cover - network path
         raise DataFetchError(f"yfinance download failed: {exc}") from exc

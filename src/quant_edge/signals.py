@@ -21,9 +21,9 @@ End-to-end consequence, stated explicitly because the two shifts compose and
 the composite is what a reader actually cares about: the weights *held
 during* month t are formed from return months [t-13, t-2], and month t-1 is
 skipped. That is a 12-month formation window with a 1-month gap. The gap
-matches the classic convention; the window does not quite -- Jegadeesh &
-Titman's "prior 2-12" is [t-12, t-2], eleven months. The default
-lookback=12/skip=1 is therefore J&T-style but one formation month longer.
+matches the classic convention; the window does not quite -- Ken
+French's "prior 2-12" is [t-12, t-2], eleven months. The default
+lookback=12/skip=1 is one formation month longer.
 Documented rather than "corrected": re-tuning a parameter after seeing
 results is exactly the data-snooping this project is built to avoid.
 """

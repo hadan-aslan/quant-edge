@@ -31,8 +31,8 @@ from .backtest import equal_weight_benchmark, run_backtest
 from .signals import build_target_weights, momentum_signal
 
 # --- The grid -------------------------------------------------------------------
-# Formation: Jegadeesh & Titman's 3/6/9/12 months, plus 11, which is the exact
-# length of their "prior 2-12" window (see the README on why mine is 12).
+# Formation: Jegadeesh & Titman's 3/6/9/12 months, plus 11, the length of
+# Ken French's "prior 2-12" window (see the README on why mine is 12).
 FORMATION_MONTHS = (3, 6, 9, 11, 12)
 SKIP_MONTHS = (0, 1)
 N_LONG = (1, 2, 3, 4, 5)
