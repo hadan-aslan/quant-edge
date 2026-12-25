@@ -25,7 +25,7 @@ import pandas as pd
 from quant_edge import metrics as qm
 from quant_edge.attribution import run_factor_attribution, run_spanning_regression
 from quant_edge.backtest import equal_weight_benchmark, run_backtest
-from quant_edge.data import SECTOR_ETFS, load_dataset
+from quant_edge.data import SECTOR_ETFS, DataFetchError, load_dataset
 from quant_edge.report import build_report, plot_equity_curves
 from quant_edge.signals import build_target_weights, momentum_signal
 
@@ -53,11 +53,14 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
+    print(f"Loading data from {args.start} to {args.end or 'today'} ...")
+    try:
+        dataset = load_dataset(start=args.start, end=args.end, include_factors=not args.no_factors)
+    except DataFetchError as exc:
+        print(f"ERROR: {exc}")
+        return 1
     out_dir = Path(args.output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-
-    print(f"Loading data from {args.start} to {args.end or 'today'} ...")
-    dataset = load_dataset(start=args.start, end=args.end, include_factors=not args.no_factors)
 
     prices = dataset.prices_monthly
     returns = prices.pct_change()
