@@ -38,18 +38,33 @@ class BacktestResult:
     cost_bps: float
 
 
-def _drift_weights(weights: pd.Series, asset_returns: pd.Series, port_return: float) -> pd.Series:
+def _drift_weights(
+    weights: pd.DataFrame, returns: pd.DataFrame, port_returns: pd.Series
+) -> pd.DataFrame:
     """Weights after one period of price drift, before the next rebalance."""
-    denom = 1.0 + port_return
-    if denom == 0:
-        return weights
-    return weights * (1.0 + asset_returns.reindex(weights.index).fillna(0.0)) / denom
+    grown = weights * (1.0 + returns[weights.columns].fillna(0.0))
+    return grown.div(1.0 + port_returns, axis=0)
+
+
+def _hold_between_rebalances(
+    applied: pd.DataFrame, returns: pd.DataFrame, rebalance_every: int
+) -> pd.DataFrame:
+    """Replace the scheduled weights with drifted ones in months without a trade."""
+    held = applied.to_numpy(copy=True)
+    r = returns[applied.columns].fillna(0.0).to_numpy()
+    for i in range(1, len(held)):
+        prev = held[i - 1]
+        if applied.index[i - 1].month % rebalance_every == 0 or not prev.any():
+            continue
+        held[i] = prev * (1.0 + r[i - 1]) / (1.0 + prev @ r[i - 1])
+    return pd.DataFrame(held, index=applied.index, columns=applied.columns)
 
 
 def run_backtest(
     returns: pd.DataFrame,
     target_weights: pd.DataFrame,
     cost_bps: float = 10.0,
+    rebalance_every: int = 1,
 ) -> BacktestResult:
     """Run the engine: shift weights, compute gross/net returns and turnover.
 
@@ -62,23 +77,25 @@ def run_backtest(
     cost_bps : one-way transaction cost in basis points of turnover (e.g. 10 =
         0.10% per unit of one-way turnover). Charged against the return of the
         period in which the new weights start being held.
+    rebalance_every : trade only on decision months whose calendar month is a
+        multiple of this (1 = monthly, 3 = Mar/Jun/Sep/Dec, 6 = Jun/Dec). In
+        between, positions are left alone and drift with prices, with no
+        turnover. A portfolio that is still in cash enters at the first
+        available target instead of waiting for the next calendar date.
     """
+    if rebalance_every not in (1, 2, 3, 4, 6, 12):
+        raise ValueError("rebalance_every must divide 12")
+
     applied_weights = target_weights.shift(1).reindex(returns.index).fillna(0.0)
+    if rebalance_every > 1:
+        applied_weights = _hold_between_rebalances(applied_weights, returns, rebalance_every)
 
     gross_returns = (applied_weights * returns.fillna(0.0)).sum(axis=1)
 
-    turnover = pd.Series(0.0, index=applied_weights.index)
-    prev_weights = None
-    prev_dt = None
-    for dt in applied_weights.index:
-        w = applied_weights.loc[dt]
-        if prev_weights is None:
-            turnover.loc[dt] = w.abs().sum() / 2.0  # initial construction from cash
-        else:
-            drifted = _drift_weights(prev_weights, returns.loc[prev_dt], gross_returns.loc[prev_dt])
-            turnover.loc[dt] = (w - drifted).abs().sum() / 2.0
-        prev_weights = w
-        prev_dt = dt
+    # What last month's weights have drifted to; cash (zero weights) stays zero,
+    # so the first position is a purchase from cash.
+    drifted = _drift_weights(applied_weights, returns, gross_returns).shift(1).fillna(0.0)
+    turnover = (applied_weights - drifted).abs().sum(axis=1) / 2.0
 
     cost_frac = cost_bps / 10_000.0
     net_returns = gross_returns - turnover * cost_frac
