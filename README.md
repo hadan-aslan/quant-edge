@@ -138,6 +138,17 @@ any alpha it still lies between 9% and 91% in nine of ten resamples.
 
 ![Heatmap of the t-stats of 150 strategies at 10 bps](examples/robustness_heatmap.png)
 
+The test is one-sided: it asks whether anything beats the benchmark. Some cells
+do worse than the benchmark with a t-stat below -1.96 when judged alone, 3
+cells over the full sample and 50 in 2009-2017. The same bootstrap gives a
+hurdle for the worst cell, and none passes it in any window (p-values between
+0.12 and 0.46). So the grid does not show that any version reliably loses either.
+
+The 450 cells without a skipped month assume a trade at the same month-end
+close that ends the signal, which nobody could execute exactly. The other 450
+leave a full month in between. Over the full sample their t-stats reach at
+most 1.52, against 1.91 without the skip.
+
 What the grid cannot show: the hurdle of 3.10 corresponds to an alpha of about
 4% a year at the baseline's standard error, so a smaller real edge would
 probably have gone undetected. The full tables, the result for each parameter
@@ -229,6 +240,9 @@ yfinance auto-adjusted daily closes, resampled to month-end (versions pinned
 in `requirements.txt`). Fama-French factors come live from Ken French's
 public Data Library; if that download fails, the report says so explicitly
 and skips attribution rather than filling the gap with made-up numbers.
+Yahoo sometimes returns a single ticker empty. Every ETF therefore needs a
+price on the last trading day of every month. If one is missing, both scripts
+name it and stop without writing anything.
 
 #### Transaction costs
 
@@ -281,7 +295,9 @@ from noiseless synthetic data, the spanning regression on synthetic series
 where the answer is known by construction (a strategy identical to the
 benchmark must return alpha 0 and beta 1; a strategy that is only levered
 benchmark must return alpha 0 and its leverage as beta), and the Ken French
-CSV parser against a hand-built fixture. For the grid they cover quarterly
+CSV parser against a hand-built fixture. Damaged price downloads (a ticker
+missing, starting late, with a gap or cut off mid-month) must stop both scripts.
+For the grid they cover quarterly
 rebalancing by hand, the fast regression against statsmodels, the baseline cell
 against the headline backtest, and the bootstrap itself: it rejects about 5% of
 the time when no alpha exists and finds one that was planted. The numbers in
@@ -294,13 +310,13 @@ two live smoke tests hit real yfinance and Ken French endpoints and are opt-in.
 run_backtest.py                baseline backtest and report
 run_robustness.py              robustness grid, charts and one-page summary
 src/quant_edge/
-  data.py                      yfinance price loading + Ken French factor loading/parsing
+  data.py                      price loading and completeness check, Ken French factors
   signals.py                   12-1 momentum signal + target-weight construction
   backtest.py                  engine: weight shifting, turnover, transaction costs
   metrics.py                   CAGR, vol, Sharpe, Max Drawdown, Calmar, hit rate, turnover
   attribution.py               Carhart 4-factor + benchmark-spanning OLS, Newey-West errors
   report.py                    metrics tables, equity-curve plot, markdown report assembly
-  robustness.py                parameter grid, sub-periods, max-t bootstrap
+  robustness.py                parameter grid, sub-periods, max-t bootstrap for both tails
   robustness_report.py         heatmap, histogram, grid report and summary PDF
 tests/                         offline deterministic tests + 2 opt-in live smoke tests
 examples/                      committed results of both scripts

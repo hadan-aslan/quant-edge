@@ -80,6 +80,25 @@ The same resamples show why the share of positive alphas is weak evidence. The c
 similar portfolios, so they rise and fall together: with no alpha anywhere, the share lies between
 9% and 91% in nine of ten resamples. I observe 39%.
 
+## The lower tail
+
+The test above is one-sided. It asks whether any cell beats the benchmark, because that is the
+claim a momentum strategy makes. Some cells also do worse than the benchmark with a t-stat below
+-1.96 when judged alone. The same resamples give a hurdle for the worst cell, again at 5%:
+
+| Window | t < -1.96 | Smallest t | Lower hurdle | p-value |
+|---|---|---|---|---|
+| Full sample | 3 of 900 | -2.23 | -3.12 | 0.32 |
+| Full sample, Carhart alpha | 7 of 900 | -2.19 | -3.44 | 0.40 |
+| 2000-2008 | 11 of 900 | -2.69 | -3.12 | 0.12 |
+| 2009-2017 | 50 of 900 | -3.06 | -3.62 | 0.12 |
+| 2018-2026 | 2 of 900 | -2.07 | -3.66 | 0.46 |
+
+In no row is the worst cell worse than luck alone explains at the 5% level, so the grid does not show
+that any version reliably loses to the benchmark either.
+The cells pay trading costs and the benchmark does not, which pulls every t-stat with a cost above
+0 bps down.
+
 ## Limits
 
 - The sample is small for this question. The baseline alpha has a standard error of
@@ -89,6 +108,12 @@ similar portfolios, so they rise and fall together: with no alpha anywhere, the 
   before the first run on real data.
 - Quarterly and half-yearly trading use fixed calendar months. Other starting months give
   other returns, and I did not vary them.
-- The p-values are per window. They are not corrected for looking at several windows.
+- The p-values are per window and per tail. They are not corrected for looking at several windows
+  or at both tails.
+- The 450 cells without a skipped month assume a trade at the same month-end close that ends
+  the signal. No future return enters the signal, but I would have had to know that price and trade
+  at it in the same moment. The 450 cells with a skipped month leave a full month in between.
+  Over the full sample their t-stats reach at most 1.52, against 1.91 without the skip.
 - Everything in the [limitations of the main report](report.md) applies here as well, including
-  the benchmark that carries no costs and the nine-sector universe.
+  the benchmark that carries no costs and the nine-sector universe. The extra month of buffer in
+  point 2 there exists only in cells with a skipped month.

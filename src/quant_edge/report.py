@@ -180,10 +180,13 @@ Each item below names a concrete way this backtest could mislead.
    the backtest engine additionally shifts target weights forward by one more
    month before applying them to realized returns (see backtest.py). That
    is a full extra month of buffer beyond the minimum needed to avoid
-   look-ahead. This does NOT eliminate all bias (e.g. yfinance's adjusted
-   close incorporates dividend/split adjustments that were only knowable
-   after the fact in some edge cases), but the core signal-to-trade timing
-   is deliberately conservative and unit-tested (see tests/test_no_lookahead.py).
+   look-ahead. The buffer comes from the default skip of one month. With
+   `--skip 0` there is none: the signal then ends at the same month-end close
+   at which the trade is assumed to happen. This does NOT eliminate all bias
+   (e.g. yfinance's adjusted close incorporates dividend/split adjustments
+   that were only knowable after the fact in some edge cases), but the core
+   signal-to-trade timing is deliberately conservative and unit-tested (see
+   tests/test_no_lookahead.py).
 3. **Overfitting / data-snooping risk.** Strategy parameters (12-1 momentum
    lookback/skip, top-tercile long selection, monthly rebalancing) are fixed
    from academic convention (Jegadeesh & Titman 1993, and the construction

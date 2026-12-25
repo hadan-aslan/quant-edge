@@ -173,6 +173,17 @@ def test_bootstrap_finds_an_alpha_that_is_really_there():
     assert _max_t_p(y, x) < 0.05
 
 
+def test_lower_tail_mirrors_the_upper_one():
+    """Flipping every return turns the best cell into the worst, with the same p-value."""
+    y, x = _panel(alpha=0.015)
+    upper = rb.max_t_bootstrap(rb.alpha_and_tstat(y, x)[2], x, 199, 6.0, 1)
+    _, t, resid = rb.alpha_and_tstat(-y, x)
+    lower = rb.max_t_bootstrap(resid, x, 199, 6.0, 1)
+    assert lower.critical_value_low == pytest.approx(-upper.critical_value)
+    assert lower.p_value_low(t.min()) == pytest.approx(upper.p_value(-t.min()))
+    assert lower.p_value_low(t.min()) < 0.05
+
+
 def test_critical_value_is_stricter_than_the_single_test_one():
     y, x = _panel()
     resid = rb.alpha_and_tstat(y, x)[2]
@@ -214,6 +225,14 @@ def test_verdict_follows_the_p_value(grid_run):
     assert "does not hold" in rr.verdict(summary)
 
 
+def test_lower_tail_verdict_follows_the_p_value(grid_run):
+    summary = grid_run[5].copy()
+    summary["p_min_t"] = 0.5
+    assert "In no row" in rr.lower_verdict(summary)
+    summary.loc[0, "p_min_t"] = 0.01
+    assert "Full sample" in rr.lower_verdict(summary)
+
+
 def test_summary_pdf_is_one_page(grid_run, tmp_path):
     cells, summary = grid_run[4], grid_run[5]
     rr.build_summary_pdf(cells, summary, tmp_path / "s.pdf")
@@ -242,6 +261,17 @@ def test_readme_numbers_match_the_committed_grid():
         row = next(r for r in rows if r.startswith(f"| {window} |"))
         assert f"| {(t > 0).mean():.0%} |" in row
         assert f"| {(t > 1.96).sum()} of {len(t)} | {t.max():.2f} |" in row
+
+    # The lower tail: README prose against the table in the report and the CSV.
+    counts = cells.groupby("window")["t_stat"].agg(lambda t: (t < -1.96).sum())
+    low = {row.split(" | ")[0].strip("| "): row for row in report.split("## The lower tail")[1].split("\n## ")[0].splitlines()}
+    for window, t in cells.groupby("window")["t_stat"]:
+        assert f"| {counts[window]} of {len(t)} | {t.min():.2f} |" in low[window]
+    assert f"{counts[rb.FULL_SAMPLE]} cells over the full sample and {counts['2009-2017']} in 2009-2017" in flat
+    p = [float(row.split(" | ")[-1].strip("| ")) for row in low.values() if " of 900 | " in row]
+    assert len(p) == 5 and f"(p-values between {min(p):.2f} and {max(p):.2f})" in flat
+    no_skip, skip = full.groupby("skip")["t_stat"].max()
+    assert f"reach at most {skip:.2f}, against {no_skip:.2f} without" in flat
 
     others = full[(full[rb.PARAMS].drop(columns="formation") == pd.Series(rb.BASELINE).drop("formation")).all(axis=1)]
     t = others.set_index("formation")["t_stat"]
