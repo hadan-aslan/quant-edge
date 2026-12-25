@@ -38,7 +38,8 @@ development -- both passed.
   step.** Parameters are identical on both sides -- see README/LIMITATIONS
   point 3. I considered grid-searching parameters and reporting only the OOS
   window, then decided against it: that would just be data-snooping with
-  extra steps.
+  extra steps. The robustness grid below is a different thing: it reports the
+  whole distribution and picks nothing.
 - **Benchmarks are gross of costs; the strategy is net.** Disclosed
   explicitly. The alternative (applying some arbitrary cost assumption to
   buy-and-hold SPY, which needs ~zero turnover, or to the equal-weight
@@ -69,13 +70,13 @@ development -- both passed.
 
 ## Real backtest result (committed, not cherry-picked)
 
-1999-01 to today, 9-sector universe, long top-3, 12-1 momentum, 10bps cost,
+Prices from 1999-01, run with `--end 2026-07-01`, 9-sector universe, long top-3, 12-1 momentum, 10bps cost,
 monthly rebalancing (see `examples/report.md` for the full report):
 
 - Momentum (net): CAGR 9.13%, Sharpe 0.53, MaxDD -43.10%
 - Equal-weight benchmark: CAGR 9.40%, Sharpe 0.56, MaxDD -49.12%
 - SPY buy & hold: CAGR 8.55%, Sharpe 0.49, MaxDD -50.78%
-- Carhart 4-factor alpha (annualized): -0.20%, t-stat -0.14 (n=316 months)
+- Carhart 4-factor alpha (annualized): -0.21%, t-stat -0.15 (n=316 months)
   -- not significant
 - Spanning vs. equal-weight: alpha (annualized) +0.56%, t-stat 0.43,
   p = 0.671, beta 0.909, R² 0.787 (n=316) -- not significant
@@ -96,6 +97,36 @@ beta-adjusted intercept comes out slightly above zero. It does not change
 the conclusion (t-stat 0.43), but it is the reason the raw table and the
 regression appear to disagree, and it is stated in the README rather than
 smoothed over.
+
+## Robustness grid
+
+`python run_robustness.py` writes the five `examples/robustness*` files.
+
+- **The grid was fixed before it was run.** The parameter values and the test
+  went into git (commit "define the parameter grid and the max-t test before
+  running either") before the first run on real data. I already knew the baseline result, and
+  the report says so.
+- **11 months is in the grid** because it is the length Jegadeesh & Titman use
+  and this repo's baseline is one month longer.
+- **Max-t bootstrap, not a deflated Sharpe ratio.** The deflated Sharpe ratio
+  needs the number of independent trials. 900 cells that hold similar
+  portfolios are far fewer than 900 independent trials, and any figure I put
+  in would be a guess. The bootstrap resamples all cells together, so it takes
+  their correlation from the data. It also tests the same alpha as the
+  headline instead of a Sharpe ratio.
+- **Does the bootstrap keep its promise?** On 2,000 simulated datasets without
+  any alpha (30 correlated cells, 199 resamples, the generator in
+  `tests/test_robustness.py`) it rejects 5.1% of the time with 316 months and
+  6.0% with 106 months, the length of a sub-period. Comparing the best cell
+  with 1.96 would reject 27% and 31% of the time. The test suite repeats this
+  with 200 datasets to stay fast.
+- **Every cell uses the baseline's months** and starts from cash in March
+  2000. Shorter formation windows could start earlier, but then differences
+  between cells would mix parameters with sample.
+- **Quarterly and half-yearly rebalancing use fixed calendar months.** Between
+  trades the weights drift with prices and cost nothing.
+- **The end date is pinned** to that of the baseline report, so the grid's
+  baseline cell equals the headline numbers.
 
 ## Possible next steps (not started, not required for "done")
 

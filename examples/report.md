@@ -9,7 +9,6 @@
 - **Transaction cost:** 10.0 bps per unit one-way turnover
 - **Rebalancing:** monthly
 - **OOS split:** 2013-01-01
-- **Sample alignment:** 2 month(s) dropped because Ken French's factor file (and with it RF) ends before the price data does. Every number in this report uses the same 316 months.
 
 ## Performance -- full sample
 
@@ -50,12 +49,12 @@ n = 316 months, R² = 0.799
 
 | | Estimate | t-stat |
 |---|---|---|
-| Alpha (monthly) | -0.0166% | -0.14 |
-| Alpha (annualized) | -0.20% | -- |
-| Beta Mkt-RF | 0.930 | 21.44 |
-| Beta SMB | -0.138 | -2.61 |
-| Beta HML | 0.221 | 3.78 |
-| Beta Mom | 0.215 | 5.96 |
+| Alpha (monthly) | -0.0173% | -0.15 |
+| Alpha (annualized) | -0.21% | -- |
+| Beta Mkt-RF | 0.929 | 21.39 |
+| Beta SMB | -0.139 | -2.63 |
+| Beta HML | 0.221 | 3.79 |
+| Beta Mom | 0.214 | 5.95 |
 
 Standard errors are Newey-West (HAC) with 3 lags to account for potential autocorrelation in monthly strategy returns.
 
@@ -110,8 +109,10 @@ Each item below names a concrete way this backtest could mislead.
    1-month gap, where J&T's "prior 2-12" is the 11 months [t-12, t-2]. The
    gap matches; the window is one month longer. It is left as-is rather than
    trimmed after the fact -- see the README section "Signal and timing".
-   No parameter grid search, no walk-forward re-optimization, no
-   "try until Sharpe looks good" was performed. The in-sample/out-of-sample
+   No walk-forward re-optimization and no "try until Sharpe looks good" was
+   performed. A parameter grid was run later, with the baseline already fixed
+   and committed, to test whether the null result depends on these choices;
+   it did not change them (see robustness.md). The in-sample/out-of-sample
    split reported above exists purely to check *stability* across time, not
    to select parameters -- OOS parameters are identical to IS parameters.
 4. **Small sample.** Nine assets is a small cross-section for ranking-based

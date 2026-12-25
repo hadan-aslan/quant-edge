@@ -193,8 +193,10 @@ Each item below names a concrete way this backtest could mislead.
    1-month gap, where J&T's "prior 2-12" is the 11 months [t-12, t-2]. The
    gap matches; the window is one month longer. It is left as-is rather than
    trimmed after the fact -- see the README section "Signal and timing".
-   No parameter grid search, no walk-forward re-optimization, no
-   "try until Sharpe looks good" was performed. The in-sample/out-of-sample
+   No walk-forward re-optimization and no "try until Sharpe looks good" was
+   performed. A parameter grid was run later, with the baseline already fixed
+   and committed, to test whether the null result depends on these choices;
+   it did not change them (see robustness.md). The in-sample/out-of-sample
    split reported above exists purely to check *stability* across time, not
    to select parameters -- OOS parameters are identical to IS parameters.
 4. **Small sample.** Nine assets is a small cross-section for ranking-based

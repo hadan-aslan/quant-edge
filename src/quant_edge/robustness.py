@@ -253,6 +253,8 @@ def evaluate(
                     "n_below_critical": int((t < null.critical_value_low).sum()),
                     "baseline_alpha": float(annual[is_base][0]),
                     "baseline_t": float(t[is_base][0]),
+                    "baseline_se": float(12 * (alpha / t)[is_base][0]),
+                    "share_below_baseline": float((t < t[is_base][0]).mean()),
                 }
             )
         ann_excess = excess[mask].mean(axis=0) * 12
@@ -261,6 +263,16 @@ def evaluate(
         cell_frames.append(frame)
 
     return pd.concat(cell_frames, ignore_index=True), pd.DataFrame(summary)
+
+
+def block_length_check(
+    grid: GridReturns, factors: pd.DataFrame, blocks: tuple[float, ...], n_boot: int, seed: int
+) -> dict[float, float]:
+    """Full-sample max-t p-value against equal weight for other block lengths."""
+    rf = factors["RF"].reindex(grid.index).to_numpy()
+    x = (grid.benchmark.to_numpy() - rf)[:, None]
+    _, t, resid = alpha_and_tstat(grid.net - rf[:, None], x)
+    return {b: max_t_bootstrap(resid, x, n_boot, b, seed).p_value(float(t.max())) for b in blocks}
 
 
 def by_parameter(cells: pd.DataFrame) -> pd.DataFrame:

@@ -2,13 +2,19 @@
 
 Backtest of classic 12-1 cross-sectional momentum on the 9 original SPDR
 sector ETFs (1999-2026). Headline finding: **no robust alpha after costs**.
-Net of 10 bps per trade, momentum ranking fails to beat a naive equal-weight
-portfolio of the same nine sectors (Sharpe 0.53 vs. 0.56); regressed
-directly on that benchmark the strategy's alpha is +0.56% a year with a
-t-stat of 0.43 (p = 0.67), and Carhart 4-factor alpha is statistically zero
-(t-stat -0.14). I publish that null result as-is.
-The deliverable here is a backtest methodology that survives scrutiny, which
-I think is worth more than a tuned Sharpe ratio.
+Net of costs, momentum ranking fails to beat a naive equal-weight
+portfolio of the same nine sectors (Sharpe 0.53 vs. 0.56). Regressed
+directly on that benchmark, the strategy's alpha is +0.56% a year with a
+t-stat of 0.43 (p = 0.67), and the Carhart 4-factor alpha is statistically
+zero (t-stat -0.15). The null result holds across a
+[grid of 900 parameter and cost combinations](#robustness-grid): over the
+full sample none of them reaches a t-stat of 1.96.
+
+There is a [one-page summary in plain language](examples/robustness_summary.pdf)
+for readers without a statistics background.
+
+quant-edge is one finished study; its sibling package quant-toolkit holds
+reusable functions for factors, backtests and risk.
 
 [![Tests](https://github.com/hadan-aslan/quant-edge/actions/workflows/tests.yml/badge.svg)](https://github.com/hadan-aslan/quant-edge/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -17,14 +23,13 @@ I think is worth more than a tuned Sharpe ratio.
 ## Results
 
 From the committed run in [examples/report.md](examples/report.md): 9 sector
-ETFs, long the top 3 by 12-1 momentum, monthly rebalancing, 10 bps one-way
-transaction cost. Prices are pulled from 1999-01; after the momentum
-formation period the strategy is invested from 2000-03 through 2026-06
-(316 months). Every figure below comes from that one 316-month sample --
-including Sharpe, which needs a risk-free rate. Ken French publishes his
-factor file about two months in arrears, so the evaluation window is trimmed
-to the months RF actually covers rather than letting each metric quietly
-choose its own sample.
+ETFs, long the top 3 by 12-1 momentum, monthly rebalancing, 10 bps cost per
+unit of one-way turnover (5 bps on each side of a trade). Prices are pulled
+from 1999-01; after the momentum formation period the strategy is invested
+from 2000-03 through 2026-06 (316 months). Every figure below comes from that
+one sample, including Sharpe, which needs a risk-free rate. Ken French
+publishes his factor file about two months in arrears, so a run with later
+data is trimmed to the months RF covers.
 
 | | CAGR | Ann. Vol | Sharpe | Max Drawdown |
 |---|---|---|---|---|
@@ -40,10 +45,10 @@ the nine sectors beats SPY too. Against the benchmark that actually matters,
 the ranking adds nothing measurable. The equal-weight portfolio ends with a
 higher CAGR and a higher Sharpe. What the strategy does deliver is a smaller
 maximum drawdown (-43.10% vs. -49.12% and -50.78%). Carhart 4-factor
-attribution (Mkt-RF, SMB, HML, Mom -- FF3 plus momentum) over the same 316
-months tells the same story: monthly alpha of -0.02% (annualized -0.20%,
-t-stat -0.14), with the returns almost fully explained by market beta (0.930)
-plus a momentum-factor loading of 0.215 (R² = 0.799).
+attribution (Mkt-RF, SMB, HML, Mom) over the same 316 months tells the same
+story: monthly alpha of -0.02% (annualized -0.21%, t-stat -0.15), with the
+returns mostly explained by market beta (0.929) plus a momentum-factor
+loading of 0.214 (R² = 0.799).
 
 #### Does the ranking add anything? (spanning test)
 
@@ -63,9 +68,8 @@ straight onto the benchmark's:
 | Alpha (annualized) | 0.56% | -- | -- |
 | Beta (equal-weight) | 0.909 | 21.72 | -- |
 
-n = 316 months, R² = 0.787, Newey-West (HAC) standard errors with 3 lags --
-the same convention as the factor attribution, so the two t-stats in this
-repo mean the same thing.
+n = 316 months, R² = 0.787, Newey-West (HAC) standard errors with 3 lags, the
+same convention as the factor attribution.
 
 The null result survives the stronger test: p = 0.67 is nowhere near
 significance, and the equal-weight benchmark spans the strategy. One detail
@@ -75,11 +79,12 @@ the strategy's CAGR is below the benchmark's. Beta is 0.909, so the strategy
 carries about 9% less benchmark exposure than the benchmark itself, and
 adjusting for that turns a raw shortfall into a small positive intercept.
 Both readings support the same conclusion only because neither is
-distinguishable from zero -- a t-stat of 0.43 is what noise looks like.
+distinguishable from zero. The standard error of the alpha is about 1.3% a
+year, so this sample could not have confirmed a small edge either.
 Quoting the raw gap alone would understate the strategy; quoting the
 positive alpha without its t-stat would overstate it.
 
-Two things in the output I found genuinely interesting:
+Two more things in the output:
 
 - The in-sample/out-of-sample split (at 2013-01-01) looks dramatic at first
   glance: net Sharpe 0.20 before, 0.94 after. But every series improves in
@@ -92,40 +97,86 @@ Two things in the output I found genuinely interesting:
   0.55); net of them the ranking is behind by 0.27 pp. Whatever the ranking
   picks up, it is smaller than the turnover needed to harvest it.
 
+## Robustness grid
+
+A single null result could be an accident of the parameters. So I ran the same
+strategy for every combination of formation window (3, 6, 9, 11, 12 months),
+skipped month (0 or 1), number of sectors held (1 to 5), rebalancing (monthly,
+quarterly, half-yearly) and cost (0 to 50 bps). That gives 900 cells, over the
+full sample and three sub-periods of about nine years. The baseline above stays
+the pre-specified one. The grid tests the null result, and I do not use it to
+pick parameters. The grid and the test were committed before the first run on
+real data.
+
+| Window | Months | Alpha > 0 | Median alpha | Middle 90% of alphas | Median t | t > 1.96 | Largest t | Hurdle | p-value |
+|---|---|---|---|---|---|---|---|---|---|
+| Full sample | 316 | 39% | -0.25% | -2.0% to +1.3% | -0.18 | 0 of 900 | 1.91 | 3.10 | 0.48 |
+| Full sample, Carhart alpha | 316 | 19% | -0.91% | -2.8% to +0.6% | -0.58 | 0 of 900 | 1.10 | 3.06 | 0.83 |
+| 2000-2008 | 106 | 50% | 0.00% | -2.9% to +2.8% | 0.00 | 0 of 900 | 1.73 | 3.56 | 0.56 |
+| 2009-2017 | 108 | 31% | -0.90% | -6.0% to +1.8% | -0.47 | 0 of 900 | 1.79 | 3.43 | 0.57 |
+| 2018-2026 | 102 | 49% | -0.04% | -2.7% to +6.1% | -0.02 | 23 of 900 | 2.21 | 3.31 | 0.33 |
+
+Alpha is measured against the equal-weight benchmark, net of cost, with the
+regression from the spanning test. The Carhart row uses the four factors
+instead.
+
+![Histogram of 900 t-stats with the baseline and the two significance hurdles](examples/robustness_distribution.png)
+
+The largest of 900 t-stats is high by construction, so 1.96 is the wrong
+hurdle for it. The hurdle in the table comes from a max-t bootstrap: every
+alpha is set to zero, whole months are resampled in blocks for all cells
+together, and the largest t-stat is recorded 5,000 times. The best cell has to
+beat the 95th percentile of those. It does not in any window. In 2018-2026
+there are 23 cells above 1.96, and a grid without any alpha produces a best
+cell at least that good in 33% of the resamples.
+
+The share of positive alphas moves with cost, from 61% at 0 bps to 21% at
+50 bps. Even at 0 bps, where the strategy and the benchmark are on equal
+terms, no cell reaches 1.96 over the full sample. The share itself is weak
+evidence, because the cells hold similar portfolios and move together: without
+any alpha it still lies between 9% and 91% in nine of ten resamples.
+
+![Heatmap of the t-stats of 150 strategies at 10 bps](examples/robustness_heatmap.png)
+
+What the grid cannot show: the hurdle of 3.10 corresponds to an alpha of about
+4% a year at the baseline's standard error, so a smaller real edge would
+probably have gone undetected. The full tables, the result for each parameter
+and the remaining limits are in [examples/robustness.md](examples/robustness.md),
+and every cell is in [examples/robustness_grid.csv](examples/robustness_grid.csv).
+
 ## Why I built it
 
-This is one of my portfolio projects for the ESADE MSc in Finance. The question
-that interested me was never "can I compute a Sharpe ratio". It was: which of the
-classic backtest failure modes can I make mechanically checkable? Most hobby
-backtests die quietly on one of look-ahead bias, ignored transaction costs,
-parameters tuned on the test data, survivorship bias, or a flattering
-benchmark. Each of those gets an explicit answer in this repo:
+I built this during the ESADE MSc in Finance. The question that interested me
+was which of the classic backtest failure modes can be checked mechanically:
+look-ahead bias, ignored transaction costs, parameters tuned on the test data,
+survivorship bias, and a flattering benchmark. Each of those gets an explicit
+answer in this repo:
 
 - Look-ahead: `tests/test_no_lookahead.py` takes a synthetic monthly-returns
   frame, truncates it to a prefix, and requires the signal, the target
   weights, the applied weights, turnover and both return series to come out
   bit-identical on every row the two runs share. A hidden `.shift(-1)` in
   `signals.py` or `backtest.py` would trip it. The honest limit of that
-  claim: the test starts *at* a returns frame, so `data.py` is outside it --
+  claim: the test starts *at* a returns frame, so `data.py` is outside it.
   yfinance's auto-adjusted closes (dividend and split factors applied
   retroactively across the whole history) and the month-end resampling are
-  not covered by any truncation test. Signal-to-trade timing is proven; the
-  data layer feeding it is argued for in the limitations instead.
+  not covered by any truncation test. `tests/test_robustness.py` repeats the
+  test for every skip and rebalancing frequency in the grid.
 - Costs: turnover is computed from actual weight drift between rebalances
   (a naive diff of target weights understates it a little every month), then
   charged at a configurable bps rate.
 - Tuning: parameters follow the Jegadeesh & Titman (1993) 12-1 convention
   and were never tuned on this data (the formation window is one month
-  longer than J&T's -- see [Signal and timing](#signal-and-timing)). The
-  IS/OOS split only checks stability.
-- Attribution: real Ken French factor data, run as a Carhart 4-factor
-  regression (FF3 + momentum -- a momentum strategy has to be priced against
-  the momentum factor), OLS with Newey-West (HAC, 3-lag) standard errors so
+  longer than J&T's, see [Signal and timing](#signal-and-timing)). The
+  IS/OOS split and the robustness grid only check stability.
+- Attribution: Ken French factor data, run as a Carhart 4-factor
+  regression (FF3 + momentum, because a momentum strategy has to be priced
+  against the momentum factor), OLS with Newey-West (HAC, 3-lag) standard errors so
   autocorrelated monthly returns don't inflate the alpha t-stat.
 - Flattering benchmark: the comparison that decides the verdict is not SPY
-  but an equal-weight portfolio of the same nine sectors -- the thing the
-  ranking has to beat to be worth its turnover. And the comparison is a
-  spanning regression with a t-stat, not two Sharpe ratios side by side.
+  but an equal-weight portfolio of the same nine sectors, which the ranking
+  has to beat to be worth its turnover. The comparison is a spanning
+  regression with a t-stat.
 - Survivorship: can't be fully fixed with free data, so it is documented
   prominently instead (see [Limitations](#limitations)).
 
@@ -159,18 +210,18 @@ through t-2, and month t-1 is skipped entirely:
 | This repo (weights held in month t) | t-13 ... t-2 | t-1 | 12 months |
 | Jegadeesh & Titman (1993), "prior 2-12" | t-12 ... t-2 | t-1 | 11 months |
 
-The one-month gap between formation and holding -- the part that does the
-work against short-term reversal and against look-ahead -- is the classic
-convention exactly. The formation window itself is one month longer than
-J&T's eleven. I measured this rather than derived it: shocking one asset in
+The one-month gap between formation and holding, which does the work against
+short-term reversal and against look-ahead, is the classic convention exactly.
+The formation window itself is one month longer than J&T's eleven. I measured this rather than derived it: shocking one asset in
 one return month and checking which holding months' weights move gives
 exactly the window above, no more and no less.
 
 I am not changing the strategy to close that one-month difference. Adjusting
-a parameter after seeing the results is the data-snooping this repo spends a
-section arguing against, and the honest fix for a documentation error is to
-fix the documentation. Exact mechanics are in the `signals.py` and
-`backtest.py` docstrings; the timing proof is `tests/test_no_lookahead.py`.
+a parameter after seeing the results is the data-snooping this repo argues
+against. The robustness grid includes the 11-month window: with the other
+settings unchanged its t-stat is 0.63 instead of 0.43. Exact mechanics are in
+the `signals.py` and `backtest.py` docstrings; the timing proof is
+`tests/test_no_lookahead.py`.
 
 #### Data
 
@@ -182,6 +233,8 @@ and skips attribution rather than filling the gap with made-up numbers.
 #### Transaction costs
 
 A flat charge per unit of one-way turnover (default 10 bps, configurable).
+Replacing the whole portfolio is a sale and a purchase but one unit of one-way
+turnover, so 10 bps here means 5 bps on each side.
 Prior weights are drifted forward by each period's realized returns before
 comparison with the new targets, so cost is not understated by ignoring
 price drift between rebalances.
@@ -190,21 +243,28 @@ price drift between rebalances.
 
 An equal-weight, monthly-rebalanced portfolio of the same 9 sectors (does
 ranking beat naive diversification?) and SPY buy-and-hold. Both are gross of
-costs while the strategy is net -- a disclosed asymmetry, discussed in the
-limitations. The equal-weight comparison is settled by the spanning
-regression above rather than by eyeballing the metrics table.
+costs while the strategy is net, an asymmetry discussed in the limitations.
+The equal-weight comparison is settled by the spanning regression above rather than by eyeballing the metrics table.
 
 ## Quick start
 
 ```bash
 pip install -r requirements.txt
-python run_backtest.py                                    # full default run
-python run_backtest.py --start 2010-01-01 --cost-bps 20   # sensitivity check
+python run_backtest.py --end 2026-07-01    # the committed baseline report
+python run_robustness.py                   # the robustness grid, about a minute
 ```
+
+`run_backtest.py` without `--end` uses all data up to today, and
+`run_robustness.py` stops at the baseline's end date by default. Both download
+prices from Yahoo Finance and factors from Ken French's site. The same input
+gives byte-identical files, but both sources revise their histories, so the
+last digit can move. Two downloads on the same day changed single t-stats in
+the grid by less than 0.0001, and a new factor file took the baseline's Carhart
+alpha from -0.20% to -0.21%.
 
 Developed on Python 3.14 (Windows launcher: `py -3.14`); CI runs the test suite on
 3.11, 3.12, 3.13 and 3.14, and the pinned versions in `requirements.txt` install on
-all four. Each run writes `examples/report.md` and `examples/equity_curve.png`.
+all four. Both scripts write to `examples/`, or to `--output-dir`.
 
 ## Tests
 
@@ -213,7 +273,7 @@ python -m pytest -q                                                  # offline, 
 QUANT_EDGE_LIVE_TESTS=1 python -m pytest tests/test_live_smoke.py -v # real network calls
 ```
 
-37 offline tests cover: the engine against synthetic prices with
+The offline tests cover: the engine against synthetic prices with
 hand-computed expected values, every metric formula against hand-computed
 numbers, truncation-invariance (no look-ahead), cost monotonicity in bps,
 signal and weight construction, attribution recovering known alpha/betas
@@ -221,13 +281,18 @@ from noiseless synthetic data, the spanning regression on synthetic series
 where the answer is known by construction (a strategy identical to the
 benchmark must return alpha 0 and beta 1; a strategy that is only levered
 benchmark must return alpha 0 and its leverage as beta), and the Ken French
-CSV parser against a hand-built fixture. The two live smoke tests hit real
-yfinance and Ken French endpoints and are opt-in.
+CSV parser against a hand-built fixture. For the grid they cover quarterly
+rebalancing by hand, the fast regression against statsmodels, the baseline cell
+against the headline backtest, and the bootstrap itself: it rejects about 5% of
+the time when no alpha exists and finds one that was planted. The numbers in
+the robustness section above are checked against the committed results. The
+two live smoke tests hit real yfinance and Ken French endpoints and are opt-in.
 
 ## Project structure
 
 ```
-run_backtest.py                CLI entry point
+run_backtest.py                baseline backtest and report
+run_robustness.py              robustness grid, charts and one-page summary
 src/quant_edge/
   data.py                      yfinance price loading + Ken French factor loading/parsing
   signals.py                   12-1 momentum signal + target-weight construction
@@ -235,27 +300,30 @@ src/quant_edge/
   metrics.py                   CAGR, vol, Sharpe, Max Drawdown, Calmar, hit rate, turnover
   attribution.py               Carhart 4-factor + benchmark-spanning OLS, Newey-West errors
   report.py                    metrics tables, equity-curve plot, markdown report assembly
+  robustness.py                parameter grid, sub-periods, max-t bootstrap
+  robustness_report.py         heatmap, histogram, grid report and summary PDF
 tests/                         offline deterministic tests + 2 opt-in live smoke tests
-examples/                      committed example run (report.md + equity_curve.png)
+examples/                      committed results of both scripts
 NOTES.md                       build decisions and their rationale
 ```
 
 ## Limitations
 
 The full version is generated into every report ([examples/report.md](examples/report.md))
-and kept in sync with the code -- read it there. Short version: yfinance's
+and kept in sync with the code. Short version: yfinance's
 current sector-ETF universe is not point-in-time, so some survivorship bias
 remains (smaller than for individual stocks, but nonzero); there is no
 slippage or market-impact modeling beyond the flat bps cost; nine assets is
 a small cross-section, so any alpha t-stat deserves skepticism; benchmarks
 are gross of costs while the strategy is net (disclosed above); and fixing
 parameters from academic convention avoids data-snooping on this sample but
-does not by itself mean the strategy would generalize to live trading.
+does not by itself mean the strategy would generalize to live trading. The
+grid has limits of its own, listed in [examples/robustness.md](examples/robustness.md#limits).
 
 ## License
 
-MIT -- see [LICENSE](LICENSE). Copyright (c) 2026 Hadan Aslan.
+MIT, see [LICENSE](LICENSE). Copyright (c) 2026 Hadan Aslan.
 
 ---
-Built by Hadan Aslan as part of an ESADE MSc in Finance portfolio. For
-research and demonstration purposes only -- not investment advice.
+Built by Hadan Aslan during the ESADE MSc in Finance. For research and
+demonstration purposes only, not investment advice.
