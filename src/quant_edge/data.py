@@ -174,12 +174,10 @@ def _parse_ff_monthly_csv(text: str) -> pd.DataFrame:
     """
     lines = text.splitlines()
 
-    header_idx = None
-    for i, line in enumerate(lines):
-        stripped = line.strip()
-        if stripped.startswith(",") and any(c.isalpha() for c in stripped):
-            header_idx = i
-            break
+    header_idx = next(
+        (i for i, line in enumerate(lines) if line.strip().startswith(",") and any(map(str.isalpha, line))),
+        None,
+    )
     if header_idx is None:
         raise DataFetchError("could not locate header row in Fama-French CSV")
 
@@ -187,33 +185,21 @@ def _parse_ff_monthly_csv(text: str) -> pd.DataFrame:
 
     records = []
     for line in lines[header_idx + 1 :]:
-        stripped = line.strip()
-        if not stripped:
+        month, *values = (part.strip() for part in line.split(","))
+        if len(month) != 6 or not month.isdigit():
             break  # blank line -> annual section starts next, stop here
-        parts = [p.strip() for p in stripped.split(",")]
-        date_token = parts[0]
-        if len(date_token) != 6 or not date_token.isdigit():
+        try:
+            returns = [float(v) / 100.0 for v in values]
+        except ValueError:
             break
-        values = []
-        ok = True
-        for v in parts[1:]:
-            try:
-                values.append(float(v) / 100.0)
-            except ValueError:
-                ok = False
-                break
-        if not ok:
-            break
-        period = pd.Period(date_token, freq="M")
-        records.append((period.to_timestamp(how="end").normalize(), *values))
+        records.append((pd.Period(month, freq="M"), *returns))
 
     if not records:
         raise DataFetchError("parsed zero monthly rows from Fama-French CSV")
 
     df = pd.DataFrame.from_records(records, columns=["date", *columns]).set_index("date")
     # Align index to month-end timestamps matching `to_month_end` convention.
-    df.index = df.index.to_period("M").to_timestamp(how="end").normalize()
-    df.index.name = "date"
+    df.index = df.index.to_timestamp(how="end").normalize()
     return df
 
 
@@ -224,14 +210,9 @@ def fetch_fama_french_monthly() -> pd.DataFrame:
     Raises DataFetchError if either download fails -- caller must handle this
     (attribution becomes an explicitly-skipped, honestly-reported step).
     """
-    factors_text = _download_zip_csv(FF_FACTORS_URL)
-    mom_text = _download_zip_csv(FF_MOMENTUM_URL)
-
-    factors = _parse_ff_monthly_csv(factors_text)
-    mom = _parse_ff_monthly_csv(mom_text)
-
-    merged = factors.join(mom, how="inner")
-    return merged
+    texts = [_download_zip_csv(url) for url in (FF_FACTORS_URL, FF_MOMENTUM_URL)]
+    factors, mom = map(_parse_ff_monthly_csv, texts)
+    return factors.join(mom, how="inner")
 
 
 @dataclass
@@ -247,7 +228,6 @@ class Dataset:
 def load_dataset(
     start: str,
     end: str | None = None,
-    tickers: dict[str, str] | None = None,
     include_factors: bool = True,
 ) -> Dataset:
     """Load everything a backtest needs in one call.
@@ -256,13 +236,10 @@ def load_dataset(
     factors do not raise: they come back as None with the reason in
     `factors_error`, and the caller decides.
     """
-    universe = list(tickers or SECTOR_ETFS)
+    universe = list(SECTOR_ETFS)
     daily = fetch_daily_prices([*universe, BENCHMARK_TICKER], start=start, end=end)
     check_complete(daily, universe, BENCHMARK_TICKER)
     monthly = to_month_end(daily)
-
-    prices_monthly = monthly[universe]
-    benchmark_monthly = monthly[BENCHMARK_TICKER]
 
     factors_monthly = None
     factors_error = None
@@ -273,8 +250,8 @@ def load_dataset(
             factors_error = str(exc)
 
     return Dataset(
-        prices_monthly=prices_monthly,
-        benchmark_monthly=benchmark_monthly,
+        prices_monthly=monthly[universe],
+        benchmark_monthly=monthly[BENCHMARK_TICKER],
         factors_monthly=factors_monthly,
         factors_error=factors_error,
     )
