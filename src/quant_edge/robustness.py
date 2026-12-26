@@ -193,7 +193,9 @@ def max_t_bootstrap(
     regressions over processes, so it changes the time and not the result.
     """
     rng = np.random.default_rng(seed)
-    draws = np.array([stationary_bootstrap_indices(len(resid), mean_block, rng) for _ in range(n_boot)])
+    draws = np.empty((n_boot, len(resid)), dtype=int)
+    for b in range(n_boot):
+        draws[b] = stationary_bootstrap_indices(len(resid), mean_block, rng)
     parts = pool_map(partial(_extreme_t, resid, x), np.array_split(draws, 16))
     return MaxTResult(*np.concatenate(list(parts), axis=1))
 

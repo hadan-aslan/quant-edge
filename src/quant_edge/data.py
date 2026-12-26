@@ -228,6 +228,7 @@ class Dataset:
 def load_dataset(
     start: str,
     end: str | None = None,
+    tickers: dict[str, str] | None = None,
     include_factors: bool = True,
 ) -> Dataset:
     """Load everything a backtest needs in one call.
@@ -236,7 +237,7 @@ def load_dataset(
     factors do not raise: they come back as None with the reason in
     `factors_error`, and the caller decides.
     """
-    universe = list(SECTOR_ETFS)
+    universe = list(tickers or SECTOR_ETFS)
     daily = fetch_daily_prices([*universe, BENCHMARK_TICKER], start=start, end=end)
     check_complete(daily, universe, BENCHMARK_TICKER)
     monthly = to_month_end(daily)

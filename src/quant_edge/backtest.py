@@ -37,6 +37,7 @@ class BacktestResult:
     net_returns: pd.Series
     turnover: pd.Series
     applied_weights: pd.DataFrame
+    cost_bps: float
 
 
 def _drift_weights(
@@ -105,6 +106,7 @@ def run_backtest(
         net_returns=net_returns,
         turnover=turnover,
         applied_weights=applied_weights,
+        cost_bps=cost_bps,
     )
 
 

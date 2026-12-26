@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import sys
 from concurrent.futures import ProcessPoolExecutor
+from contextlib import nullcontext
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent
@@ -27,10 +28,11 @@ from quant_edge.signals import momentum_signal
 
 MEAN_BLOCK = 6.0
 SEED = 20260701
-WORKERS = 4  # each process needs about 100 MB; more than four gained little
+WORKERS = 4  # each process reserves about 570 MB; twelve ran out of memory
 
 
-def main() -> int:
+def main(workers: int = 1) -> int:
+    """Run the analysis. More than one worker needs a `__main__` guard in the calling program."""
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--end", default="2026-07-01", help="Data end date (exclusive), YYYY-MM-DD")
     p.add_argument("--n-boot", type=int, default=5000, help="Bootstrap resamples per window")
@@ -55,9 +57,10 @@ def main() -> int:
 
     grid = rb.run_grid(returns, sample)
     print(f"{len(grid.cells)} cells, {sample[0].date()} to {sample[-1].date()} ({len(sample)} months)")
-    with ProcessPoolExecutor(WORKERS) as pool:
-        cells, summary = rb.evaluate(grid, factors, args.n_boot, MEAN_BLOCK, SEED, pool.map)
-        blocks = rb.block_length_check(grid, factors, (3.0, 12.0), args.n_boot, SEED, pool.map)
+    with ProcessPoolExecutor(workers) if workers > 1 else nullcontext() as pool:
+        pool_map = pool.map if pool else map
+        cells, summary = rb.evaluate(grid, factors, args.n_boot, MEAN_BLOCK, SEED, pool_map)
+        blocks = rb.block_length_check(grid, factors, (3.0, 12.0), args.n_boot, SEED, pool_map)
 
     out = args.output_dir
     out.mkdir(parents=True, exist_ok=True)
@@ -77,4 +80,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(main(WORKERS))
