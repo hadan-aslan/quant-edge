@@ -41,10 +41,12 @@ gave nothing, and twelve processes ran out of memory on this machine. Only the c
 
 ## Known differences
 
-None of these can be reached through the two scripts.
+The first and the last cannot be reached through the two scripts, the second only with a corrupt download.
 
 - `build_target_weights` with a duplicate month ranks each row on its own (before: the union of both rows), with a
-  duplicate column name it weights one of them (before: both), and signals that are not numbers raise a `ValueError`.
-  Whole numbers above 2^53 are compared as floats.
-- A Ken French file with an impossible year and a second broken row raises a different exception type.
+  duplicate column name it weights one of them (before: both). Signals stored as text are ranked as numbers if they
+  can be converted (before: as text) and raise a `ValueError` otherwise. Whole numbers above 2^53 are compared as
+  floats, complex numbers by their real part.
+- A Ken French file with an impossible year and a second broken row raises a different exception type. The script
+  stops without output files, as before.
 - `build_report` with an empty run configuration prints one blank line more.
