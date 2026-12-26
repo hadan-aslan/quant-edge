@@ -22,6 +22,7 @@ against each other.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import partial
 from itertools import product
 
 import numpy as np
@@ -117,13 +118,14 @@ def alpha_and_tstat(
     """
     design = np.column_stack([np.ones(len(x)), x])
     bread = np.linalg.inv(design.T @ design)
-    resid = y - design @ (bread @ (design.T @ y))
+    moments = design.T @ y
+    resid = y - design @ (bread @ moments)
     scores = (design @ bread[0])[:, None] * resid
     var = np.einsum("ts,ts->s", scores, scores)
     for lag in range(1, hac_lags + 1):
         weight = 1.0 - lag / (hac_lags + 1.0)
         var += 2.0 * weight * np.einsum("ts,ts->s", scores[lag:], scores[:-lag])
-    alpha = bread[0] @ (design.T @ y)
+    alpha = bread[0] @ moments
     return alpha, alpha / np.sqrt(var), resid
 
 
@@ -165,8 +167,19 @@ class MaxTResult:
         return float((1 + (self.share_positive >= observed_share).sum()) / (n + 1))
 
 
+def _extreme_t(resid: np.ndarray, x: np.ndarray, draws: np.ndarray) -> np.ndarray:
+    """Largest t, smallest t and share of positive t for each resample in `draws`."""
+    # Slices of 150 cells stay in the CPU cache, which is about three times faster.
+    slices = [resid[:, i : i + 150] for i in range(0, resid.shape[1], 150)]
+    out = np.empty((3, len(draws)))
+    for b, rows in enumerate(draws):
+        t = np.concatenate([alpha_and_tstat(part[rows], x[rows])[1] for part in slices])
+        out[:, b] = t.max(), t.min(), (t > 0).mean()
+    return out
+
+
 def max_t_bootstrap(
-    resid: np.ndarray, x: np.ndarray, n_boot: int, mean_block: float, seed: int
+    resid: np.ndarray, x: np.ndarray, n_boot: int, mean_block: float, seed: int, pool_map=map
 ) -> MaxTResult:
     """Joint null distribution of the largest t-stat across all cells.
 
@@ -175,16 +188,14 @@ def max_t_bootstrap(
     Working on residuals sets every true alpha to zero. This is the single-step
     max-t correction of Westfall and Young (1993), in the form used by White's
     (2000) reality check with t-stats in place of mean returns.
+
+    All months are drawn here, in one random stream. `pool_map` only spreads the
+    regressions over processes, so it changes the time and not the result.
     """
     rng = np.random.default_rng(seed)
-    # Slices of 150 cells stay in the CPU cache, which is about three times faster.
-    slices = [resid[:, i : i + 150] for i in range(0, resid.shape[1], 150)]
-    out = np.empty((3, n_boot))
-    for b in range(n_boot):
-        rows = stationary_bootstrap_indices(len(resid), mean_block, rng)
-        t = np.concatenate([alpha_and_tstat(part[rows], x[rows])[1] for part in slices])
-        out[:, b] = t.max(), t.min(), (t > 0).mean()
-    return MaxTResult(*out)
+    draws = np.array([stationary_bootstrap_indices(len(resid), mean_block, rng) for _ in range(n_boot)])
+    parts = pool_map(partial(_extreme_t, resid, x), np.array_split(draws, 16))
+    return MaxTResult(*np.concatenate(list(parts), axis=1))
 
 
 def windows(index: pd.DatetimeIndex) -> dict[str, np.ndarray]:
@@ -203,6 +214,7 @@ def evaluate(
     n_boot: int = 5000,
     mean_block: float = 6.0,
     seed: int = 20260701,
+    pool_map=map,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Alpha per cell and window, and one summary row per window and test.
 
@@ -230,7 +242,7 @@ def evaluate(
             frame[f"{prefix}t_stat"] = t
             if prefix and window != FULL_SAMPLE:
                 continue
-            null = max_t_bootstrap(resid, x[mask], n_boot, mean_block, seed)
+            null = max_t_bootstrap(resid, x[mask], n_boot, mean_block, seed, pool_map)
             share = float((alpha > 0).mean())
             summary.append(
                 {
@@ -273,13 +285,13 @@ def evaluate(
 
 
 def block_length_check(
-    grid: GridReturns, factors: pd.DataFrame, blocks: tuple[float, ...], n_boot: int, seed: int
+    grid: GridReturns, factors: pd.DataFrame, blocks: tuple[float, ...], n_boot: int, seed: int, pool_map=map
 ) -> dict[float, float]:
     """Full-sample max-t p-value against equal weight for other block lengths."""
     rf = factors["RF"].reindex(grid.index).to_numpy()
     x = (grid.benchmark.to_numpy() - rf)[:, None]
     _, t, resid = alpha_and_tstat(grid.net - rf[:, None], x)
-    return {b: max_t_bootstrap(resid, x, n_boot, b, seed).p_value(float(t.max())) for b in blocks}
+    return {b: max_t_bootstrap(resid, x, n_boot, b, seed, pool_map).p_value(float(t.max())) for b in blocks}
 
 
 def by_parameter(cells: pd.DataFrame) -> pd.DataFrame:

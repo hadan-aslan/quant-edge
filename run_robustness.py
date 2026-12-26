@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent
@@ -26,6 +27,7 @@ from quant_edge.signals import momentum_signal
 
 MEAN_BLOCK = 6.0
 SEED = 20260701
+WORKERS = 4  # each process needs about 100 MB; more than four gained little
 
 
 def main() -> int:
@@ -53,8 +55,9 @@ def main() -> int:
 
     grid = rb.run_grid(returns, sample)
     print(f"{len(grid.cells)} cells, {sample[0].date()} to {sample[-1].date()} ({len(sample)} months)")
-    cells, summary = rb.evaluate(grid, factors, args.n_boot, MEAN_BLOCK, SEED)
-    blocks = rb.block_length_check(grid, factors, (3.0, 12.0), args.n_boot, SEED)
+    with ProcessPoolExecutor(WORKERS) as pool:
+        cells, summary = rb.evaluate(grid, factors, args.n_boot, MEAN_BLOCK, SEED, pool.map)
+        blocks = rb.block_length_check(grid, factors, (3.0, 12.0), args.n_boot, SEED, pool.map)
 
     out = args.output_dir
     out.mkdir(parents=True, exist_ok=True)
