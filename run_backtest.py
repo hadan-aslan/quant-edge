@@ -125,33 +125,27 @@ def main() -> int:
     ew = ew_returns.reindex(idx)
     spy = benchmark_returns.reindex(idx)
 
-    rf_series = rf_all.reindex(idx) if rf_all is not None else None
-
-    def _metrics(r, rf=None, to=None):
-        return qm.summarize(r, risk_free=(rf if rf is not None else 0.0), turnover=to)
+    rf_series = rf_all.reindex(idx) if rf_all is not None else pd.Series(0.0, index=idx)
 
     metrics_rows = {
-        "Momentum strategy (net of costs)": _metrics(strat_net, rf_series, turnover),
-        "Momentum strategy (gross)": _metrics(strat_gross, rf_series, turnover),
-        "Equal-weight universe (benchmark)": _metrics(ew, rf_series),
-        "SPY buy & hold (benchmark)": _metrics(spy, rf_series),
+        "Momentum strategy (net of costs)": qm.summarize(strat_net, rf_series, turnover=turnover),
+        "Momentum strategy (gross)": qm.summarize(strat_gross, rf_series, turnover=turnover),
+        "Equal-weight universe (benchmark)": qm.summarize(ew, rf_series),
+        "SPY buy & hold (benchmark)": qm.summarize(spy, rf_series),
     }
 
-    oos_start_ts = pd.Timestamp(args.oos_start)
-    is_mask = idx < oos_start_ts
-    oos_mask = idx >= oos_start_ts
+    def window_rows(mask):
+        rf = rf_series[mask]
+        return {
+            "Momentum strategy (net)": qm.summarize(strat_net[mask], rf, turnover=turnover[mask]),
+            "Equal-weight universe": qm.summarize(ew[mask], rf),
+            "SPY buy & hold": qm.summarize(spy[mask], rf),
+        }
+
+    oos_mask = idx >= pd.Timestamp(args.oos_start)
     is_rows = oos_rows = None
-    if is_mask.sum() >= 24 and oos_mask.sum() >= 24:
-        is_rows = {
-            "Momentum strategy (net)": _metrics(strat_net[is_mask], rf_series[is_mask] if rf_series is not None else None, turnover[is_mask]),
-            "Equal-weight universe": _metrics(ew[is_mask], rf_series[is_mask] if rf_series is not None else None),
-            "SPY buy & hold": _metrics(spy[is_mask], rf_series[is_mask] if rf_series is not None else None),
-        }
-        oos_rows = {
-            "Momentum strategy (net)": _metrics(strat_net[oos_mask], rf_series[oos_mask] if rf_series is not None else None, turnover[oos_mask]),
-            "Equal-weight universe": _metrics(ew[oos_mask], rf_series[oos_mask] if rf_series is not None else None),
-            "SPY buy & hold": _metrics(spy[oos_mask], rf_series[oos_mask] if rf_series is not None else None),
-        }
+    if (~oos_mask).sum() >= 24 and oos_mask.sum() >= 24:
+        is_rows, oos_rows = window_rows(~oos_mask), window_rows(oos_mask)
     else:
         print("NOTE: not enough data on one side of --oos-start for a meaningful IS/OOS split; skipping.")
 
@@ -171,7 +165,7 @@ def main() -> int:
     # claim gets a regression with one.
     spanning = None
     spanning_error = None
-    if rf_series is not None:
+    if rf_all is not None:
         try:
             spanning = run_spanning_regression(
                 strat_net, ew, rf_series, benchmark_name="equal-weight universe"
