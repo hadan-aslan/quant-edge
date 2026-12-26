@@ -72,17 +72,16 @@ def build_target_weights(
     if n_short < 0:
         raise ValueError("n_short must be >= 0")
 
-    weights = pd.DataFrame(0.0, index=signal.index, columns=signal.columns)
-
-    for dt, row in signal.iterrows():
-        valid = row.dropna()
+    weights = np.zeros(signal.shape)
+    for month, row in enumerate(signal.to_numpy(dtype=float)):
+        valid = np.flatnonzero(~np.isnan(row))
         if len(valid) < n_long + n_short:
             continue  # not enough assets ranked yet -- stay flat this month
-        ranked = valid.sort_values(ascending=False)
-        longs = ranked.index[:n_long]
-        weights.loc[dt, longs] = 1.0 / n_long
+        # Sorted from the back and reversed: among equal signals the first column wins.
+        backwards = valid[::-1]
+        ranked = backwards[np.argsort(row[backwards])][::-1]
+        weights[month, ranked[:n_long]] = 1.0 / n_long
         if n_short > 0:
-            shorts = ranked.index[-n_short:]
-            weights.loc[dt, shorts] = -1.0 / n_short
+            weights[month, ranked[-n_short:]] = -1.0 / n_short
 
-    return weights
+    return pd.DataFrame(weights, index=signal.index, columns=signal.columns)
