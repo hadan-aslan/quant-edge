@@ -49,17 +49,13 @@ def plot_equity_curves(curves: dict[str, pd.Series], title: str, out_path: Path)
 
 def metrics_table_markdown(rows: dict[str, dict[str, float]]) -> str:
     """rows: {row_label: metrics_dict} -> a markdown table, columns = metric names."""
-    present_metrics = [name for name, _ in _METRIC_ORDER if any(name in r for r in rows.values())]
-    header = "| Strategy/Benchmark | " + " | ".join(present_metrics) + " |"
-    sep = "|---" * (len(present_metrics) + 1) + "|"
-    lines = [header, sep]
-    fmt_map = dict(_METRIC_ORDER)
+    present = [(name, fmt) for name, fmt in _METRIC_ORDER if any(name in r for r in rows.values())]
+    lines = [
+        "| Strategy/Benchmark | " + " | ".join(name for name, _ in present) + " |",
+        "|---" * (len(present) + 1) + "|",
+    ]
     for label, r in rows.items():
-        cells = []
-        for name in present_metrics:
-            val = r.get(name, float("nan"))
-            fmt = fmt_map[name]
-            cells.append("n/a" if pd.isna(val) else fmt.format(val))
+        cells = ["n/a" if pd.isna(r.get(name)) else fmt.format(r[name]) for name, fmt in present]
         lines.append(f"| {label} | " + " | ".join(cells) + " |")
     return "\n".join(lines)
 
@@ -242,51 +238,30 @@ def build_report(
     spanning: SpanningResult | None = None,
     spanning_error: str | None = None,
 ) -> str:
-    parts = [f"# {title}", ""]
-
-    parts.append("## Run configuration")
-    parts.append("")
-    for k, v in run_config.items():
-        parts.append(f"- **{k}:** {v}")
-    parts.append("")
-
-    parts.append("## Performance -- full sample")
-    parts.append("")
-    parts.append(metrics_table_markdown(metrics_rows))
-    parts.append("")
-
+    blocks = [
+        f"# {title}",
+        "## Run configuration",
+        "\n".join(f"- **{k}:** {v}" for k, v in run_config.items()),
+        "## Performance -- full sample",
+        metrics_table_markdown(metrics_rows),
+    ]
     if is_metrics_rows is not None and oos_metrics_rows is not None:
-        parts.append("## Performance -- in-sample vs. out-of-sample")
-        parts.append("")
-        parts.append("**In-sample:**")
-        parts.append("")
-        parts.append(metrics_table_markdown(is_metrics_rows))
-        parts.append("")
-        parts.append("**Out-of-sample:**")
-        parts.append("")
-        parts.append(metrics_table_markdown(oos_metrics_rows))
-        parts.append("")
-        parts.append(
+        blocks += [
+            "## Performance -- in-sample vs. out-of-sample",
+            "**In-sample:**",
+            metrics_table_markdown(is_metrics_rows),
+            "**Out-of-sample:**",
+            metrics_table_markdown(oos_metrics_rows),
             "_Parameters are identical in both windows -- this split is a "
-            "stability check, not a tuning step (see LIMITATIONS #3)._"
-        )
-        parts.append("")
-
-    parts.append("## Equity curve")
-    parts.append("")
-    parts.append(f"![Equity curve]({equity_curve_relpath})")
-    parts.append("")
-
-    parts.append(attribution_heading(attribution))
-    parts.append("")
-    parts.append(attribution_table_markdown(attribution, attribution_error))
-    parts.append("")
-
-    parts.append("## Spanning test vs. the equal-weight benchmark")
-    parts.append("")
-    parts.append(spanning_table_markdown(spanning, spanning_error))
-    parts.append("")
-
-    parts.append(LIMITATIONS_MARKDOWN)
-
-    return "\n".join(parts)
+            "stability check, not a tuning step (see LIMITATIONS #3)._",
+        ]
+    blocks += [
+        "## Equity curve",
+        f"![Equity curve]({equity_curve_relpath})",
+        attribution_heading(attribution),
+        attribution_table_markdown(attribution, attribution_error),
+        "## Spanning test vs. the equal-weight benchmark",
+        spanning_table_markdown(spanning, spanning_error),
+        LIMITATIONS_MARKDOWN,
+    ]
+    return "\n\n".join(blocks)
